@@ -9,6 +9,8 @@ when:
       include:
         - "**/*.go"
         - "**/*.gohtml"
+        - "go.mod"
+        - "go.sum"
         - ".woodpecker/build-docker.yml"
         - "Dockerfile"
       exclude:
