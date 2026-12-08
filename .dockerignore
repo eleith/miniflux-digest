@@ -17,6 +17,12 @@ web/preview.html
 
 # Local development
 config.yaml
+.env
+fnox.local.toml
+.fnox.local.toml
+mise.local.toml
+.mise.local.toml
+worktrees/
 coverage.out
 coverage.html
 config.yaml.example

@@ -1,5 +1,6 @@
 # Configuration
 /config.yaml
+/.env
 
 # Build artifacts
 /miniflux-digest
@@ -14,3 +15,10 @@
 
 # Gemini CLI state
 /.gemini/
+
+# Local tool overrides
+/fnox.local.toml
+/.fnox.local.toml
+/mise.local.toml
+/.mise.local.toml
+/worktrees/

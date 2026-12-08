@@ -1,0 +1,6 @@
+#:schema https://fnox.jdx.dev/schema.json
+
+[secrets]
+MINIFLUX_API_TOKEN = { description = "Miniflux API token" }
+MINIFLUX_SMTP_PASSWORD = { description = "SMTP password", if_missing = "ignore" }
+MINIFLUX_AI_API_KEY = { description = "Gemini API key", if_missing = "ignore" }

@@ -1,0 +1,9 @@
+#:schema https://mise.jdx.dev/schema/mise.json
+
+[tasks.check]
+description = "Vendor dependencies, lint, and run tests"
+run = "make vendor && make lint && make test"
+
+[tasks.docker]
+description = "Run Docker Compose with the shared project configuration"
+run = "docker compose"
