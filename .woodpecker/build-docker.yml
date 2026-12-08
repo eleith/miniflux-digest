@@ -19,16 +19,16 @@ when:
 
 steps:
   vendor:
-    image: golang:1.24.5-alpine
+    image: golang:1.27.4-alpine
     commands:
       - go mod vendor
   lint:
-    image: golang:1.24.5-alpine
+    image: golang:1.27.4-alpine
     commands:
-      - go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.3.0
+      - go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
       - golangci-lint run -v
   test:
-    image: golang:1.24.5-alpine
+    image: golang:1.27.4-alpine
     commands:
       - ./scripts/check-coverage.sh 60
 

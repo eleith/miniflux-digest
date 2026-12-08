@@ -112,62 +112,24 @@ func TestServeArchiveFile_NotFound(t *testing.T) {
 	}
 }
 
-func TestServeArchiveFile_PathTraversal(t *testing.T) {
-	archiveBasePath := setupTestArchive(t)
-	mux := webserver.SetupServer(archiveBasePath)
-	ts := httptest.NewServer(mux)
-	defer ts.Close()
+func TestServeArchiveFile_TraversalRedirectsToNotFound(t *testing.T) {
+	mux := webserver.SetupServer(setupTestArchive(t))
 
-	client := &http.Client{
-		CheckRedirect: func(req *http.Request, via []*http.Request) error {
-			return http.ErrUseLastResponse 
-		},
+	redirect := httptest.NewRecorder()
+	mux.ServeHTTP(redirect, httptest.NewRequest(http.MethodGet, "/archive/../main_test.go", nil))
+	if redirect.Code != http.StatusMovedPermanently && redirect.Code != http.StatusTemporaryRedirect {
+		t.Fatalf("redirect status = %d, want 301 or 307", redirect.Code)
 	}
 
-	req, err := http.NewRequest("GET", ts.URL+"/archive/../main_test.go", nil)
-	if err != nil {
-		t.Fatalf("Failed to create request: %v", err)
+	location := redirect.Header().Get("Location")
+	if location != "/main_test.go" {
+		t.Fatalf("redirect location = %q, want /main_test.go", location)
 	}
 
-	resp, err := client.Do(req)
-	if err != nil {
-		t.Fatalf("Failed to perform request: %v", err)
-	}
-	defer func() {
-		if err := resp.Body.Close(); err != nil {
-			t.Errorf("Error closing response body: %v", err)
-		}
-	}()
-
-	if resp.StatusCode != http.StatusMovedPermanently {
-		t.Errorf("handler returned wrong status code for path traversal attempt: got %v want %v",
-			resp.StatusCode, http.StatusMovedPermanently)
-	}
-
-	redirectURL, err := resp.Location()
-	if err != nil {
-		t.Fatalf("Failed to get redirect location: %v", err)
-	}
-
-	req, err = http.NewRequest("GET", redirectURL.String(), nil)
-	if err != nil {
-		t.Fatalf("Failed to create redirect request: %v", err)
-	}
-
-	clientWithRedirect := &http.Client{}
-	resp, err = clientWithRedirect.Do(req)
-	if err != nil {
-		t.Fatalf("Failed to perform redirect request: %v", err)
-	}
-	defer func() {
-		if err := resp.Body.Close(); err != nil {
-			t.Errorf("Error closing response body: %v", err)
-		}
-	}()
-
-	if resp.StatusCode != http.StatusNotFound {
-		t.Errorf("handler returned wrong status code after redirect for path traversal attempt: got %v want %v",
-			resp.StatusCode, http.StatusNotFound)
+	response := httptest.NewRecorder()
+	mux.ServeHTTP(response, httptest.NewRequest(http.MethodGet, location, nil))
+	if response.Code != http.StatusNotFound {
+		t.Errorf("status after redirect = %d, want %d", response.Code, http.StatusNotFound)
 	}
 }
 

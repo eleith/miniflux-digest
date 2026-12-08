@@ -1,6 +1,6 @@
 module miniflux-digest
 
-go 1.24.5
+go 1.27.4
 
 require (
 	github.com/go-co-op/gocron/v2 v2.16.2

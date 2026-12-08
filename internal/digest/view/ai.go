@@ -631,7 +631,7 @@ func createLLMWorker[R any](
 				return zero, fmt.Errorf("failed to execute prompt template: %w", err)
 			}
 		} else if config.promptFormat != "" {
-			prompt.WriteString(fmt.Sprintf(config.promptFormat, groupTitle))
+			_, _ = fmt.Fprintf(&prompt, config.promptFormat, groupTitle)
 		}
 
 		if len(llmEntriesJSON) > 0 {
