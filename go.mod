@@ -12,7 +12,7 @@ require (
 	github.com/robfig/cron/v3 v3.0.1
 	github.com/stretchr/testify v1.12.1
 	github.com/tdewolff/minify/v2 v2.23.8
-	github.com/wneessen/go-mail v0.6.2
+	github.com/wneessen/go-mail v0.7.1
 	google.golang.org/genai v1.17.0
 	gopkg.in/yaml.v3 v3.0.1
 	miniflux.app/v2 v2.2.10
