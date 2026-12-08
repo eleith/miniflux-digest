@@ -2,6 +2,17 @@
 
 The `miniflux-digest` application is configured via a YAML file (default: `config.yaml`). This document details all available options, their default values, and validation rules.
 
+## Environment Variables
+
+Use [Compose interpolation](https://docs.docker.com/reference/compose-file/interpolation/) in config values.
+
+```yaml
+miniflux:
+  api_token: "${MINIFLUX_API_TOKEN:?}"
+```
+
+Pass variables into the container with [`environment` or `env_file`](https://docs.docker.com/compose/how-tos/environment-variables/set-environment-variables/).
+
 ## Root Object
 
 | Field | Type | Required | Description |
