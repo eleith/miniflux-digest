@@ -161,7 +161,7 @@ func (c *Config) Validate() error {
 
 func Load(path string) (*Config, error) {
 	k := koanf.New(".")
-	parser := yaml.Parser()
+	parser := interpolatingParser{Parser: yaml.Parser()}
 
 	if err := k.Load(file.Provider(path), parser); err != nil {
 		return nil, err
@@ -172,6 +172,7 @@ func Load(path string) (*Config, error) {
 
 	if err := k.UnmarshalWithConf("", &cfg, koanf.UnmarshalConf{
 		DecoderConfig: &mapstructure.DecoderConfig{
+			DecodeHook:  decodeConfigScalar,
 			ErrorUnused: false,
 			TagName:     "koanf",
 			ZeroFields:  true,
