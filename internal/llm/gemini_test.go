@@ -2,12 +2,85 @@ package llm
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"io"
+	"net/http"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/require"
 	"google.golang.org/genai"
+	"miniflux-digest/internal/config"
 )
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(req *http.Request) (*http.Response, error) {
+	return f(req)
+}
+
+func TestGeminiRequestOptions(t *testing.T) {
+	for _, tc := range []struct {
+		name         string
+		config       config.ConfigAI
+		wantModel    string
+		wantThinking string
+	}{
+		{name: "defaults", wantModel: "gemini-3.5-flash-lite"},
+		{
+			name:         "configured",
+			config:       config.ConfigAI{Model: "gemini-4-hydrogen", ThinkingLevel: "low"},
+			wantModel:    "gemini-4-hydrogen",
+			wantThinking: "LOW",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var request struct {
+				GenerationConfig struct {
+					ResponseMIMEType string
+					ResponseSchema   genai.Schema
+					Temperature      json.RawMessage
+					ThinkingConfig   *struct{ ThinkingLevel string }
+				}
+			}
+			var path string
+			client, err := genai.NewClient(context.Background(), &genai.ClientConfig{
+				APIKey:  "test-key",
+				Backend: genai.BackendGeminiAPI,
+				HTTPClient: &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+					path = req.URL.Path
+					if err := json.NewDecoder(req.Body).Decode(&request); err != nil {
+						return nil, err
+					}
+					return &http.Response{
+						StatusCode: http.StatusOK,
+						Header:     http.Header{"Content-Type": {"application/json"}},
+						Body:       io.NopCloser(strings.NewReader(`{"candidates":[{"finishReason":"STOP","content":{"parts":[{"text":"{}"}]}}]}`)),
+					}, nil
+				})},
+			})
+			require.NoError(t, err)
+			service, err := NewGeminiService(tc.config)
+			require.NoError(t, err)
+			service.(*GeminiService).client = client.Models
+
+			_, err = service.GenerateContent(context.Background(), "test prompt", &genai.Schema{Type: genai.TypeObject})
+			require.NoError(t, err)
+			require.True(t, strings.HasSuffix(path, "/models/"+tc.wantModel+":generateContent"), path)
+			require.Equal(t, "application/json", request.GenerationConfig.ResponseMIMEType)
+			require.Equal(t, genai.TypeObject, request.GenerationConfig.ResponseSchema.Type)
+			require.Nil(t, request.GenerationConfig.Temperature)
+			if tc.wantThinking == "" {
+				require.Nil(t, request.GenerationConfig.ThinkingConfig)
+			} else {
+				require.NotNil(t, request.GenerationConfig.ThinkingConfig)
+				require.Equal(t, tc.wantThinking, request.GenerationConfig.ThinkingConfig.ThinkingLevel)
+			}
+		})
+	}
+}
 
 func TestGenerateContentWithRetry(t *testing.T) {
 	mockClient := &mockModelClient{}

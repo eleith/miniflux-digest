@@ -6,17 +6,17 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"strings"
 	"time"
 
 	"google.golang.org/genai"
 	"miniflux-digest/internal/app/services"
+	"miniflux-digest/internal/config"
 )
 
 const (
-	Model               = "gemini-2.5-flash"
-	maxRetries          = 3
-	perTryTimeout       = 5 * time.Minute
-	Temperature float32 = 0.4
+	maxRetries    = 3
+	perTryTimeout = 5 * time.Minute
 )
 
 type modelClient interface {
@@ -24,36 +24,49 @@ type modelClient interface {
 }
 
 type GeminiService struct {
-	client    modelClient
-	modelName string
-	sleep     func(time.Duration)
+	client        modelClient
+	modelName     string
+	thinkingLevel string
+	sleep         func(time.Duration)
 }
 
-func NewGeminiService(apiKey string) (services.LLMService, error) {
-	if apiKey == "" {
-		return &GeminiService{modelName: Model, sleep: time.Sleep}, nil
+func NewGeminiService(cfg config.ConfigAI) (services.LLMService, error) {
+	service := &GeminiService{modelName: cfg.EffectiveModel(), thinkingLevel: cfg.ThinkingLevel, sleep: time.Sleep}
+	if cfg.ApiKey == "" {
+		return service, nil
 	}
 
-	ctx := context.Background()
-	clientConfig := genai.ClientConfig{APIKey: apiKey}
-	client, err := genai.NewClient(ctx, &clientConfig)
+	client, err := genai.NewClient(context.Background(), &genai.ClientConfig{APIKey: cfg.ApiKey})
 	if err != nil {
 		return nil, err
 	}
 
-	return &GeminiService{client: client.Models, modelName: Model, sleep: time.Sleep}, nil
+	service.client = client.Models
+	return service, nil
+}
+
+func (s *GeminiService) structuredResponseConfig(schema *genai.Schema) *genai.GenerateContentConfig {
+	requestConfig := &genai.GenerateContentConfig{
+		ResponseMIMEType: "application/json",
+		ResponseSchema:   schema,
+	}
+	if s.thinkingLevel != "" {
+		// This SDK version supports thinkingBudget but not thinkingLevel.
+		requestConfig.HTTPOptions = &genai.HTTPOptions{ExtraBody: map[string]any{
+			"generationConfig": map[string]any{
+				"thinkingConfig": map[string]any{"thinkingLevel": strings.ToUpper(s.thinkingLevel)},
+			},
+		}}
+	}
+	return requestConfig
 }
 
 func (s *GeminiService) generateContentWithRetry(ctx context.Context, prompt string, schema *genai.Schema) (*genai.GenerateContentResponse, error) {
+	requestConfig := s.structuredResponseConfig(schema)
 	var lastErr error
-
 	for i := 1; i <= maxRetries; i++ {
 		tryCtx, tryCancel := context.WithTimeout(ctx, perTryTimeout)
-		resp, err := s.client.GenerateContent(tryCtx, s.modelName, genai.Text(prompt), &genai.GenerateContentConfig{
-			ResponseMIMEType: "application/json",
-			ResponseSchema:   schema,
-			Temperature:      genai.Ptr(Temperature),
-		})
+		resp, err := s.client.GenerateContent(tryCtx, s.modelName, genai.Text(prompt), requestConfig)
 		tryCancel()
 
 		if err == nil {
@@ -89,22 +102,20 @@ func (s *GeminiService) GenerateContent(ctx context.Context, prompt string, sche
 		return nil, err
 	}
 
-	candidates := resp.Candidates
+	var candidate *genai.Candidate
+	if resp != nil && len(resp.Candidates) > 0 {
+		candidate = resp.Candidates[0]
+	}
+	if candidate != nil && candidate.FinishReason != genai.FinishReasonStop {
+		log.Printf("LLM: Unexpected finish reason: %s", candidate.FinishReason)
+	}
 
-	if len(candidates) == 0 || len(candidates[0].Content.Parts) == 0 {
+	if candidate == nil || candidate.Content == nil || len(candidate.Content.Parts) == 0 || candidate.Content.Parts[0] == nil {
 		log.Println("LLM: No content returned from LLM (empty candidates or parts).")
 		return nil, errors.New("no content returned from LLM")
 	}
 
-	candidate := candidates[0]
-	part := candidate.Content.Parts[0]
-	jsonData := []byte(part.Text)
-
-	if (candidate.FinishReason != genai.FinishReasonStop) {
-		log.Printf("LLM: Unexpected finish reason: %s", candidate.FinishReason)
-	}
-
-	return jsonData, nil
+	return []byte(candidate.Content.Parts[0].Text), nil
 }
 
 func (s *GeminiService) GenerateContentWithResponse(ctx context.Context, prompt string, schema *genai.Schema, response interface{}) error {

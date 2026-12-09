@@ -120,7 +120,7 @@ func loadConfig() *config.Config {
 func generateAndArchiveHTML(cfg *config.Config, digestIndex int, minifluxFlag bool) (*os.File, []*os.File, string, *models.OverviewTemplateData) {
 	log.Println("main: Preparing application state...")
 
-	llmService, err := llm.NewGeminiService(cfg.AI.ApiKey)
+	llmService, err := llm.NewGeminiService(cfg.AI)
 	if err != nil {
 		log.Fatalf("Failed to create LLM service: %v", err)
 	}

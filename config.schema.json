@@ -1,0 +1,215 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Miniflux Digest configuration",
+  "type": "object",
+  "required": ["miniflux", "digests"],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "digests": {
+            "contains": { "type": "object", "required": ["view"], "properties": { "view": { "const": "ai" } } }
+          }
+        }
+      },
+      "then": {
+        "required": ["ai"],
+        "properties": {
+          "ai": { "required": ["api_key"], "properties": { "api_key": { "$ref": "#/definitions/nonEmptyString" } } }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "digests": { "contains": { "$ref": "#/definitions/literalEmailRecipient" } } } },
+      "then": {
+        "required": ["smtp"],
+        "properties": {
+          "smtp": { "required": ["host"], "properties": { "host": { "$ref": "#/definitions/nonEmptyString" } } }
+        }
+      }
+    }
+  ],
+  "properties": {
+    "miniflux": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["host", "api_token"],
+      "properties": {
+        "host": { "$ref": "#/definitions/nonEmptyString" },
+        "api_token": { "$ref": "#/definitions/nonEmptyString" }
+      }
+    },
+    "smtp": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "host": { "type": "string" },
+        "port": {
+          "default": 587,
+          "anyOf": [
+            { "type": "integer", "minimum": 0, "maximum": 65535 },
+            { "type": "string", "pattern": "^[+-]?[0-9]+$" },
+            { "$ref": "#/definitions/environmentVariable" }
+          ]
+        },
+        "user": { "type": "string" },
+        "password": { "type": "string" },
+        "ssl": { "$ref": "#/definitions/boolean" }
+      }
+    },
+    "ai": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "api_key": { "type": "string", "description": "Required if a digest uses the ai view." },
+        "model": {
+          "type": "string",
+          "description": "Gemini model ID for all AI requests.",
+          "default": "gemini-3.5-flash-lite",
+          "examples": ["gemini-4-hydrogen"]
+        },
+        "thinking_level": {
+          "description": "Thinking level for all AI requests. Omit to use the model's default. Flash-Lite does not support xhigh, and Hydrogen does not support minimal.",
+          "anyOf": [
+            { "enum": ["", "minimal", "low", "medium", "high", "xhigh"] },
+            { "$ref": "#/definitions/environmentVariable" }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "model": { "enum": ["", "gemini-3.5-flash-lite", "models/gemini-3.5-flash-lite"] }
+            }
+          },
+          "then": { "properties": { "thinking_level": { "not": { "const": "xhigh" } } } }
+        },
+        {
+          "if": {
+            "required": ["model"],
+            "properties": { "model": { "enum": ["gemini-4-hydrogen", "models/gemini-4-hydrogen"] } }
+          },
+          "then": { "properties": { "thinking_level": { "not": { "const": "minimal" } } } }
+        }
+      ]
+    },
+    "digests": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/digest" }
+    }
+  },
+  "definitions": {
+    "digest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "schedule"],
+      "if": { "$ref": "#/definitions/literalEmailRecipient" },
+      "then": { "required": ["host"], "properties": { "host": { "$ref": "#/definitions/nonEmptyString" } } },
+      "properties": {
+        "title": { "$ref": "#/definitions/nonEmptyString" },
+        "schedule": { "$ref": "#/definitions/nonEmptyString" },
+        "view": {
+          "default": "date",
+          "anyOf": [
+            { "enum": ["", "date", "category", "ai"] },
+            { "$ref": "#/definitions/environmentVariable" }
+          ]
+        },
+        "host": {
+          "description": "Public URL of the digest. Required when sending email.",
+          "anyOf": [
+            { "type": "string", "format": "uri" },
+            { "const": "" },
+            { "$ref": "#/definitions/environmentVariable" }
+          ]
+        },
+        "compress": { "$ref": "#/definitions/boolean" },
+        "mark_as_read": { "$ref": "#/definitions/boolean" },
+        "run_on_startup": { "$ref": "#/definitions/boolean" },
+        "send_if_empty": { "$ref": "#/definitions/boolean" },
+        "email": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "to": { "$ref": "#/definitions/emailAddress" },
+            "from": { "$ref": "#/definitions/emailAddress" },
+            "attach_files": { "$ref": "#/definitions/boolean" }
+          }
+        },
+        "filters": { "$ref": "#/definitions/filters" },
+        "categories": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["title"],
+            "properties": {
+              "title": { "$ref": "#/definitions/nonEmptyString" },
+              "description": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "filters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "logic": {
+          "default": "OR",
+          "anyOf": [
+            { "type": "string", "pattern": "^(?:[Aa][Nn][Dd]|[Oo][Rr])?$" },
+            { "$ref": "#/definitions/environmentVariable" }
+          ]
+        },
+        "feed_titles": { "$ref": "#/definitions/stringList" },
+        "category_titles": { "$ref": "#/definitions/stringList" },
+        "feed_urls": { "$ref": "#/definitions/stringList" },
+        "site_urls": { "$ref": "#/definitions/stringList" },
+        "entry_urls": { "$ref": "#/definitions/stringList" },
+        "feed_title_patterns": { "$ref": "#/definitions/stringList" },
+        "category_title_patterns": { "$ref": "#/definitions/stringList" },
+        "feed_url_patterns": { "$ref": "#/definitions/stringList" },
+        "site_url_patterns": { "$ref": "#/definitions/stringList" },
+        "entry_url_patterns": { "$ref": "#/definitions/stringList" }
+      }
+    },
+    "nonEmptyString": { "type": "string", "minLength": 1 },
+    "stringList": { "type": "array", "items": { "type": "string" } },
+    "literalEmailRecipient": {
+      "type": "object",
+      "required": ["email"],
+      "properties": {
+        "email": {
+          "type": "object",
+          "required": ["to"],
+          "properties": {
+            "to": {
+              "allOf": [
+                { "$ref": "#/definitions/nonEmptyString" },
+                { "not": { "$ref": "#/definitions/environmentVariable" } }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "emailAddress": {
+      "anyOf": [
+        { "type": "string", "format": "email" },
+        { "const": "" },
+        { "$ref": "#/definitions/environmentVariable" }
+      ]
+    },
+    "boolean": {
+      "anyOf": [
+        { "type": "boolean" },
+        { "type": "string", "pattern": "^(?:[Tt][Rr][Uu][Ee]|[Ff][Aa][Ll][Ss][Ee])$" },
+        { "$ref": "#/definitions/environmentVariable" }
+      ]
+    },
+    "environmentVariable": { "type": "string", "pattern": "\\$\\{[^}]+\\}|\\$[A-Za-z_][A-Za-z0-9_]*" }
+  }
+}

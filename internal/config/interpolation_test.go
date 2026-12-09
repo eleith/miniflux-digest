@@ -52,6 +52,47 @@ digests:
 	require.Equal(t, "@weekly", cfg.Digests[1].Schedule)
 }
 
+func TestLoadAIOptions(t *testing.T) {
+	t.Setenv("DIGEST_TEST_MODEL", "gemini-4-hydrogen")
+	t.Setenv("DIGEST_TEST_THINKING_LEVEL", "low")
+	const base = `
+miniflux:
+  host: https://miniflux.example.com
+  api_token: test-token
+digests:
+  - title: Daily News
+    schedule: "@daily"
+`
+	cfg, err := loadInterpolationConfig(t, base+`ai:
+  model: "${DIGEST_TEST_MODEL}"
+  thinking_level: "${DIGEST_TEST_THINKING_LEVEL}"
+`)
+	require.NoError(t, err)
+	require.Equal(t, ConfigAI{Model: "gemini-4-hydrogen", ThinkingLevel: "low"}, cfg.AI)
+
+	_, err = loadInterpolationConfig(t, base+`ai:
+  thinking_level: lwo
+`)
+	require.ErrorContains(t, err, "ThinkingLevel")
+
+	_, err = loadInterpolationConfig(t, base+`ai:
+  thinking_level: xhigh
+`)
+	require.ErrorContains(t, err, "ai.thinking_level xhigh is not supported by gemini-3.5-flash-lite")
+
+	_, err = loadInterpolationConfig(t, base+`ai:
+  model: gemini-4-hydrogen
+  thinking_level: minimal
+`)
+	require.ErrorContains(t, err, "ai.thinking_level minimal is not supported by gemini-4-hydrogen")
+
+	_, err = loadInterpolationConfig(t, base+`ai:
+  model: gemini-4-hydrogen
+  thinking_level: xhigh
+`)
+	require.NoError(t, err)
+}
+
 func TestLoadCastsInterpolatedValues(t *testing.T) {
 	t.Setenv("DIGEST_TEST_PORT", "465")
 	t.Setenv("DIGEST_TEST_TRUE", "true")

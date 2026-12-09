@@ -80,8 +80,19 @@ type ConfigDigest struct {
 	Categories   []ConfigCategory  `koanf:"categories" validate:"dive"`
 }
 
+const defaultAIModel = "gemini-3.5-flash-lite"
+
 type ConfigAI struct {
-	ApiKey string `koanf:"api_key"`
+	ApiKey        string `koanf:"api_key"`
+	Model         string `koanf:"model"`
+	ThinkingLevel string `koanf:"thinking_level" validate:"omitempty,oneof=minimal low medium high xhigh"`
+}
+
+func (c ConfigAI) EffectiveModel() string {
+	if c.Model == "" {
+		return defaultAIModel
+	}
+	return c.Model
 }
 
 type Config struct {
@@ -92,6 +103,13 @@ type Config struct {
 }
 
 func (c *Config) Validate() error {
+	model := strings.TrimPrefix(c.AI.EffectiveModel(), "models/")
+	level := c.AI.ThinkingLevel
+	switch {
+	case model == defaultAIModel && level == "xhigh", model == "gemini-4-hydrogen" && level == "minimal":
+		return fmt.Errorf("configuration validation failed: ai.thinking_level %s is not supported by %s", level, model)
+	}
+
 	validate := validator.New()
 	if err := validate.RegisterValidation("gocron", func(fl validator.FieldLevel) bool {
 		return IsValidGocronSchedule(fl.Field().String())

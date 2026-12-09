@@ -1,11 +1,15 @@
 package llm
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"log"
+	"strings"
 	"testing"
 
 	"google.golang.org/genai"
+	"miniflux-digest/internal/config"
 )
 
 type mockModelClient struct {
@@ -22,7 +26,7 @@ func (m *mockModelClient) GenerateContent(ctx context.Context, model string, par
 }
 
 func TestNewGeminiService(t *testing.T) {
-	service, err := NewGeminiService("")
+	service, err := NewGeminiService(config.ConfigAI{})
 	if err != nil {
 		t.Fatalf("NewGeminiService with empty API key should not return an error, but got: %v", err)
 	}
@@ -38,6 +42,7 @@ func TestGeminiService_GenerateContent_Success(t *testing.T) {
 			return &genai.GenerateContentResponse{
 				Candidates: []*genai.Candidate{
 					{
+						FinishReason: genai.FinishReasonStop,
 						Content: &genai.Content{
 							Parts: []*genai.Part{
 								{Text: expectedJSON},
@@ -58,6 +63,30 @@ func TestGeminiService_GenerateContent_Success(t *testing.T) {
 
 	if string(respBytes) != expectedJSON {
 		t.Errorf("Expected response to be '%s', but got: '%s'", expectedJSON, string(respBytes))
+	}
+}
+
+func TestGeminiService_GenerateContent_RecitationWithoutContent(t *testing.T) {
+	var logs bytes.Buffer
+	previous := log.Writer()
+	log.SetOutput(&logs)
+	t.Cleanup(func() { log.SetOutput(previous) })
+
+	mockClient := &mockModelClient{
+		GenerateContentFunc: func(context.Context, string, []*genai.Content, *genai.GenerateContentConfig) (*genai.GenerateContentResponse, error) {
+			return &genai.GenerateContentResponse{
+				Candidates: []*genai.Candidate{{FinishReason: genai.FinishReasonRecitation}},
+			}, nil
+		},
+	}
+	service := &GeminiService{client: mockClient, modelName: "test-model"}
+
+	_, err := service.GenerateContent(context.Background(), "test prompt", nil)
+	if err == nil || err.Error() != "no content returned from LLM" {
+		t.Fatalf("expected no-content error, got %v", err)
+	}
+	if !strings.Contains(logs.String(), "RECITATION") {
+		t.Errorf("expected recitation finish reason in log, got %q", logs.String())
 	}
 }
 

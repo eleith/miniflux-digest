@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=./config.schema.json
 miniflux:
   host: "https://reader.miniflux.app"
   api_token: "YOUR_MINIFLUX_API_TOKEN"

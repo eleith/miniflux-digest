@@ -121,7 +121,7 @@ func initServices(cfg *config.Config) (*app.App, error) {
 	minifluxClient := miniflux.NewClient(cfg.Miniflux.Host, cfg.Miniflux.ApiToken)
 	clientWrapper := app.NewMinifluxClientWrapper(minifluxClient)
 
-	llmService, err := llm.NewGeminiService(cfg.AI.ApiKey)
+	llmService, err := llm.NewGeminiService(cfg.AI)
 
 	if err != nil {
 		return nil, err

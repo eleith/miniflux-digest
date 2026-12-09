@@ -47,6 +47,16 @@ func (m *mockLLMService) GenerateContentWithResponse(ctx context.Context, prompt
 	return nil
 }
 
+func assertGroupingSchema(t *testing.T, schema *genai.Schema, groupKey string) {
+	t.Helper()
+	assert.Contains(t, schema.Required, groupKey)
+	groups := schema.Properties[groupKey]
+	if assert.NotNil(t, groups) && assert.NotNil(t, groups.Items) {
+		assert.Contains(t, groups.Items.Required, "title")
+		assert.Contains(t, groups.Items.Required, "entry_ids")
+	}
+}
+
 func TestGroupAIEntries(t *testing.T) {
 	entries := []*models.Entry{
 		{ID: 1, Title: "Entry 1", Content: "Content 1", FeedTitle: "Feed 1"},
@@ -438,12 +448,14 @@ func TestBuildDigestDataByAI(t *testing.T) {
 			GenerateContentFunc: func(ctx context.Context, prompt string, schema *genai.Schema) ([]byte, error) {
 				switch schema {
 				case InitialGroupingResponseSchema:
+					assertGroupingSchema(t, schema, "groups")
 					return groupingJSON, nil
 				case ConsolidationResponseSchema:
 					return consolidationJSON, nil
 				case SummaryResponseSchema:
 					return summaryJSON, nil
 				case SubGroupingResponseSchema:
+					assertGroupingSchema(t, schema, "sub_groups")
 					return subGroupingJSON, nil
 				default:
 					return nil, errors.New("unexpected schema")
@@ -469,11 +481,11 @@ func TestBuildDigestDataByAI(t *testing.T) {
 
 	t.Run("strict user mode - no consolidation", func(t *testing.T) {
 		userCategories := []config.ConfigCategory{
-			{Title: "Strict Cat A"},
-			{Title: "Strict Cat B"},
+			{Title: "Strict Cat A", Description: "Engineering tutorials"},
+			{Title: "Strict Cat B", Description: "Personal essays"},
 		}
 
-		// Entries 1 & 2 assigned to user categories
+		// Entries 1 and 2 fit a category, 3 is explicitly uncategorized, and 4 is omitted.
 		groupingResp := InitialGroupingResponse{
 			Groups: []struct {
 				Title    string  `json:"title"`
@@ -481,6 +493,7 @@ func TestBuildDigestDataByAI(t *testing.T) {
 			}{
 				{Title: "Strict Cat A", EntryIDs: []int64{1}},
 				{Title: "Strict Cat B", EntryIDs: []int64{2}},
+				{Title: "Uncategorized", EntryIDs: []int64{3}},
 			},
 		}
 		groupingJSON, _ := json.Marshal(groupingResp)
@@ -491,9 +504,12 @@ func TestBuildDigestDataByAI(t *testing.T) {
 					t.Fatal("Consolidation should NOT be called in strict user mode")
 				}
 				if schema == InitialGroupingResponseSchema {
-					// Verify that strict prompt is used (implicitly via context of strict mode logic, 
-					// but strict prompt text check would require inspecting 'prompt' arg which we can do)
-					assert.Contains(t, prompt, "Sort the entries below into the following categories")
+					for _, category := range userCategories {
+						assert.Contains(t, prompt, category.Title)
+						assert.Contains(t, prompt, category.Description)
+					}
+					assert.Contains(t, prompt, `group titled "Uncategorized"`)
+					assert.Contains(t, prompt, "every entry ID exactly once")
 					return groupingJSON, nil
 				}
 				

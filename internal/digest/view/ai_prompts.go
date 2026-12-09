@@ -29,10 +29,9 @@ Sort the entries below into the following categories:
 {{end}}
 
 **Rules:**
-- You MUST use ONLY the categories listed above.
-- Do NOT create new categories.
-- If an entry does not fit well into any category, do NOT include it in a group (it will be handled as uncategorized later).
-- An entry can only belong to one group.
+- Assign each entry to the best-fitting category from the list above. Use the exact category title.
+- If none of the listed categories fits an entry, put it in a group titled "Uncategorized". Do not invent other categories.
+- Include every entry ID exactly once across the groups' entry_ids lists.
 
 Below is the list of entries:
 ----------------------------
@@ -117,12 +116,14 @@ type InitialGroupingResponse struct {
 }
 
 var InitialGroupingResponseSchema = &genai.Schema{
-	Type: genai.TypeObject,
+	Type:     genai.TypeObject,
+	Required: []string{"groups"},
 	Properties: map[string]*genai.Schema{
 		"groups": {
 			Type: genai.TypeArray,
 			Items: &genai.Schema{
-				Type: genai.TypeObject,
+				Type:     genai.TypeObject,
+				Required: []string{"title", "entry_ids"},
 				Properties: map[string]*genai.Schema{
 					"title": {
 						Type: genai.TypeString,
@@ -190,12 +191,14 @@ type SubGroupingResponse struct {
 }
 
 var SubGroupingResponseSchema = &genai.Schema{
-	Type: genai.TypeObject,
+	Type:     genai.TypeObject,
+	Required: []string{"sub_groups"},
 	Properties: map[string]*genai.Schema{
 		"sub_groups": {
 			Type: genai.TypeArray,
 			Items: &genai.Schema{
-				Type: genai.TypeObject,
+				Type:     genai.TypeObject,
+				Required: []string{"title", "entry_ids"},
 				Properties: map[string]*genai.Schema{
 					"title": {
 						Type: genai.TypeString,
