@@ -17,6 +17,7 @@
 /.gemini/
 
 # Local tool overrides
+/.nono.*
 /fnox.local.toml
 /.fnox.local.toml
 /mise.local.toml
