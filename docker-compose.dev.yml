@@ -1,0 +1,19 @@
+name: miniflux-digest-dev
+
+services:
+  miniflux-digest:
+    build: .
+    user: "1000:1000"
+    environment:
+      - MINIFLUX_API_TOKEN
+      - MINIFLUX_SMTP_PASSWORD
+      - MINIFLUX_AI_API_KEY
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+      - type: bind
+        source: ./web/archive
+        target: /app/web/archive
+        bind:
+          create_host_path: false
+    ports:
+      - "127.0.0.1:3001:8080"

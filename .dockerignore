@@ -4,6 +4,7 @@
 docker-compose.yml
 Dockerfile
 .woodpecker
+web/archive
 web/miniflux-archive
 web/preview.html
 
