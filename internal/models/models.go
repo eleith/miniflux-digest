@@ -43,16 +43,17 @@ type FeedIcon struct {
 }
 
 type OverviewTemplateData struct {
-	DigestTitle   string
-	DigestSlug    string
-	Entries       []*Entry
-	GeneratedDate time.Time
-	FeedIcons     []*FeedIcon
-	EntryGroups   []*EntryGroup
-	PrimaryGroups []*PrimaryGroupDigestData
-	TotalEntries  int
-	TotalFeeds    int
-	DigestHost    string
+	DigestTitle     string
+	DigestSlug      string
+	Entries         []*Entry
+	GeneratedDate   time.Time
+	FeedIcons       []*FeedIcon
+	EntryGroups     []*EntryGroup
+	PrimaryGroups   []*PrimaryGroupDigestData
+	TotalEntries    int
+	TotalFeeds      int
+	DigestHost      string
+	ReadStatePrefix string
 }
 
 type EntryGroup struct {
@@ -93,10 +94,11 @@ type PrimaryGroupDigestData struct {
 }
 
 type GroupedDigestPageData struct {
-	PrimaryGroup  *PrimaryGroupDigestData
-	FeedIcons     []*FeedIcon
-	GeneratedDate time.Time
-	TotalEntries  int
-	TotalFeeds    int
-	DigestHost    string
+	PrimaryGroup    *PrimaryGroupDigestData
+	FeedIcons       []*FeedIcon
+	GeneratedDate   time.Time
+	TotalEntries    int
+	TotalFeeds      int
+	DigestHost      string
+	ReadStatePrefix string
 }

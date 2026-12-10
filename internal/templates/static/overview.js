@@ -1,6 +1,6 @@
 document.addEventListener('DOMContentLoaded', () => {
-    const digestDate = document.body.dataset.digestDate;
-    const localStorageKey = `readSubgroupSlugs_${digestDate}`;
+    const {digestDate, readStatePrefix = ''} = document.body.dataset;
+    const localStorageKey = `${readStatePrefix}readSubgroupSlugs_${digestDate}`;
 
     let readSlugs = new Set();
     let canPersist = true;

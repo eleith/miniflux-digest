@@ -23,7 +23,7 @@
 	</style>
 </head>
 
-<body>
+<body{{if .ReadStatePrefix}} data-read-state-prefix="{{.ReadStatePrefix}}"{{end}}>
 	<main class="container">
 		<section class="header">
 			<h1 class="title">{{.PrimaryGroup.Title}}</h1>

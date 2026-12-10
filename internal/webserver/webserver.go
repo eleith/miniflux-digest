@@ -8,6 +8,8 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
+
+	"miniflux-digest/internal/webserver/preview"
 )
 
 const (
@@ -64,6 +66,7 @@ func SetupServer(archiveBasePath string) *http.ServeMux {
 		fs.ServeHTTP(w, r)
 	})))
 
+	preview.RegisterRoutes(mux)
 	return mux
 }
 

@@ -1,5 +1,6 @@
 document.addEventListener('DOMContentLoaded', () => {
-    const localStorageKey = 'readMinifluxEntryIDs';
+    const {readStatePrefix = ''} = document.body.dataset;
+    const localStorageKey = `${readStatePrefix}readMinifluxEntryIDs`;
 
     const getReadEntryIDs = () => {
         const ids = localStorage.getItem(localStorageKey);
