@@ -4,6 +4,10 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+### Added
+
+- Try story-first AI grouping per digest without changing the topic layout.
+
 ### Fixed
 
 - Include unread entries beyond the first 1,000 when building a digest from Miniflux.

@@ -46,6 +46,7 @@ Define at least one digest. First match wins; put any unfiltered digest last.
 | `schedule` | String | - | Yes | Cron expression (`0 8 * * *`) or descriptor (`@daily`, `@weekly`, `@every 2h`). |
 | `host` | String | - | For email | Base URL where recipients can reach the archives (e.g., `https://digest.example.com`). |
 | `view` | String | `date` | No | Group by date, Miniflux `category`, or `ai` (topics with story groups). |
+| `ai_grouping_order` | String | `topic_first` | No | For `view: ai`. Try `story_first` to assign whole stories to topics. Restart to switch. |
 | `email` | Object | - | No | Sender, recipient, and attachment settings. |
 | `filters` | Object | - | No | Rules for including entries. |
 | `categories` | Array | - | No | Fixed topic list for `view: ai`. |
@@ -82,4 +83,4 @@ Within a field, any matching value or pattern is enough. Exact and prefix matche
 
 ### Categories (`digests[].categories`)
 
-For `view: ai`, list the allowed topics with a required `title` and optional `description`. Entries that do not fit go to `Uncategorized`. Omit the list to let Gemini choose the topics.
+For `view: ai`, list allowed topics with a required `title` and optional `description`. Unmatched articles (or whole stories in `story_first`) go to `Uncategorized`. Omit the list to let Gemini choose the topics.

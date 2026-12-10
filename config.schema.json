@@ -107,6 +107,18 @@
       "required": ["title", "schedule"],
       "if": { "$ref": "#/definitions/literalEmailRecipient" },
       "then": { "required": ["host"], "properties": { "host": { "$ref": "#/definitions/nonEmptyString" } } },
+      "allOf": [
+        {
+          "if": {
+            "required": ["ai_grouping_order"],
+            "properties": { "ai_grouping_order": { "enum": ["topic_first", "story_first"] } }
+          },
+          "then": {
+            "required": ["view"],
+            "properties": { "view": { "anyOf": [{ "const": "ai" }, { "$ref": "#/definitions/environmentVariable" }] } }
+          }
+        }
+      ],
       "properties": {
         "title": { "$ref": "#/definitions/nonEmptyString" },
         "schedule": { "$ref": "#/definitions/nonEmptyString" },
@@ -114,6 +126,14 @@
           "default": "date",
           "anyOf": [
             { "enum": ["", "date", "category", "ai"] },
+            { "$ref": "#/definitions/environmentVariable" }
+          ]
+        },
+        "ai_grouping_order": {
+          "description": "For AI digests only. Use story_first to try clustering stories before assigning topics.",
+          "default": "topic_first",
+          "anyOf": [
+            { "enum": ["", "topic_first", "story_first"] },
             { "$ref": "#/definitions/environmentVariable" }
           ]
         },

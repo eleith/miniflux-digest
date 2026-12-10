@@ -24,7 +24,12 @@ func BuildDigestDataForView(entries []*models.Entry, icons map[int64]*models.Fee
 	case "category", "default":
 		resultPrimaryGroups = BuildDigestDataByCategory(entries)
 	case "ai":
-		resultPrimaryGroups = buildTopicFirstDigest(entries, context.Background(), llmService, digest.Categories)
+		ctx := context.Background()
+		if digest.AIGroupingOrder == config.AIGroupingStoryFirst {
+			resultPrimaryGroups = buildStoryFirstDigest(entries, ctx, llmService, digest.Categories)
+		} else {
+			resultPrimaryGroups = buildTopicFirstDigest(entries, ctx, llmService, digest.Categories)
+		}
 	}
 
 	if digest.View == "date" || digest.View == "category" {

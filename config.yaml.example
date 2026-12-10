@@ -21,6 +21,7 @@ digests:
     schedule: "0 8 * * *"
     host: "https://digest.example.com"
     view: "ai"
+    # ai_grouping_order: story_first  # Experimental; defaults to topic_first.
     # mark_as_read: true  # Opt in to marking entries read after archiving.
     email:
       to: "recipient@example.com"

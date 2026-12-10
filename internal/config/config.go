@@ -66,18 +66,24 @@ type ConfigFilters struct {
 	EntryURLPatterns      []string `koanf:"entry_url_patterns"`
 }
 
+const (
+	AIGroupingTopicFirst = "topic_first"
+	AIGroupingStoryFirst = "story_first"
+)
+
 type ConfigDigest struct {
-	Title        string            `koanf:"title" validate:"required"`
-	Email        ConfigDigestEmail `koanf:"email"`
-	Schedule     string            `koanf:"schedule" validate:"required,gocron"`
-	Host         string            `koanf:"host" validate:"omitempty,url"`
-	Compress     *bool             `koanf:"compress"`
-	View         string            `koanf:"view" validate:"oneof=date category ai"`
-	MarkAsRead   bool              `koanf:"mark_as_read"`
-	RunOnStartup bool              `koanf:"run_on_startup"`
-	SendIfEmpty  *bool             `koanf:"send_if_empty"`
-	Filters      ConfigFilters     `koanf:"filters"`
-	Categories   []ConfigCategory  `koanf:"categories" validate:"dive"`
+	Title           string            `koanf:"title" validate:"required"`
+	Email           ConfigDigestEmail `koanf:"email"`
+	Schedule        string            `koanf:"schedule" validate:"required,gocron"`
+	Host            string            `koanf:"host" validate:"omitempty,url"`
+	Compress        *bool             `koanf:"compress"`
+	View            string            `koanf:"view" validate:"oneof=date category ai"`
+	AIGroupingOrder string            `koanf:"ai_grouping_order" validate:"omitempty,oneof=topic_first story_first,excluded_unless=View ai"`
+	MarkAsRead      bool              `koanf:"mark_as_read"`
+	RunOnStartup    bool              `koanf:"run_on_startup"`
+	SendIfEmpty     *bool             `koanf:"send_if_empty"`
+	Filters         ConfigFilters     `koanf:"filters"`
+	Categories      []ConfigCategory  `koanf:"categories" validate:"dive"`
 }
 
 const defaultAIModel = "gemini-3.5-flash-lite"
@@ -231,6 +237,9 @@ func Load(path string) (*Config, error) {
 		}
 		if cfg.Digests[i].View == "" {
 			cfg.Digests[i].View = "date"
+		}
+		if cfg.Digests[i].View == "ai" && cfg.Digests[i].AIGroupingOrder == "" {
+			cfg.Digests[i].AIGroupingOrder = AIGroupingTopicFirst
 		}
 		if cfg.Digests[i].Email.AttachFiles == nil {
 			def := true
