@@ -16,7 +16,6 @@ func TestGetHTML(t *testing.T) {
 
 	mockSubGroup := &models.EntryGroup{
 		Title:   "Test SubGroup Title",
-		Summary: "Test SubGroup Summary",
 		Entries: testutil.NewMockEntries(),
 		Slug:    "test-subgroup-title",
 	}
@@ -25,7 +24,6 @@ func TestGetHTML(t *testing.T) {
 		Title:     "Test Primary Group Title",
 		Slug:      "test-primary-group-title",
 		SubGroups: []*models.EntryGroup{mockSubGroup},
-		Summary:   "Test Primary Group Summary",
 	}
 
 	data := models.GroupedDigestPageData{
@@ -49,7 +47,6 @@ func TestMakeArchiveFile(t *testing.T) {
 
 	mockSubGroup := &models.EntryGroup{
 		Title:   "Test SubGroup Title",
-		Summary: "Test SubGroup Summary",
 		Entries: testutil.NewMockEntries(),
 		Slug:    "test-subgroup-title",
 	}
@@ -58,7 +55,6 @@ func TestMakeArchiveFile(t *testing.T) {
 		Title:     "Test Primary Group Title",
 		Slug:      "test-primary-group-title",
 		SubGroups: []*models.EntryGroup{mockSubGroup},
-		Summary:   "Test Primary Group Summary",
 	}
 
 	dateFolderPath := filepath.Join(tempDir, time.Now().Format("2006-01-02"))

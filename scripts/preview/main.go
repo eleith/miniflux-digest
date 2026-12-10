@@ -84,22 +84,6 @@ func (c *PreviewMinifluxClient) UpdateEntries(entryIDs []int64, status string) e
 	return nil
 }
 
-// PreviewDigestService wraps the real service to inject mock summaries when needed.
-type PreviewDigestService struct {
-	RealService services.DigestService
-	InjectMocks bool
-}
-
-func (s *PreviewDigestService) BuildDigestData(entries []*models.Entry, icons map[int64]*models.FeedIcon, view string, minifluxHost string, digestHost string, categories []config.ConfigCategory, digestTitle string) *models.OverviewTemplateData {
-	data := s.RealService.BuildDigestData(entries, icons, view, minifluxHost, digestHost, categories, digestTitle)
-	if s.InjectMocks && data != nil {
-		for i := range data.PrimaryGroups {
-			data.PrimaryGroups[i].Summary = fmt.Sprintf("This is a mock summary for group %d to test the layout.", i+1)
-		}
-	}
-	return data
-}
-
 func setupAndParseFlags() (emailFlag, minifluxFlag, serveOnlyFlag bool) {
 	email := flag.Bool("email", false, "send mock data derived digest as an email")
 	miniflux := flag.Bool("miniflux", false, "use live data from miniflux to generate digest")
@@ -142,12 +126,7 @@ func generateAndArchiveHTML(cfg *config.Config, digestIndex int, minifluxFlag bo
 		}
 	}
 
-	// Setup Digest Service (Wrapped for Mock Summaries if not using real data)
-	realDigestService := digest.NewDigestService(llmService)
-	digestService := &PreviewDigestService{
-		RealService: realDigestService,
-		InjectMocks: !minifluxFlag, // Inject mocks only if NOT using real Miniflux data
-	}
+	digestService := digest.NewDigestService(llmService)
 
 	archiveSvc := archive.NewArchiveService(webserver.ArchiveBasePath, templates.ArchiveTemplate, templates.OverviewTemplate)
 	emailSvc := &email.EmailServiceImpl{EmailTemplate: templates.EmailTemplate}

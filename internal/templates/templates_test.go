@@ -21,7 +21,6 @@ func TestTemplates(t *testing.T) {
 func TestArchiveTemplateExecution(t *testing.T) {
 	mockSubGroup := &models.EntryGroup{
 		Title:   "Test SubGroup Title",
-		Summary: "Test SubGroup Summary",
 		Entries: testutil.NewMockEntries(),
 		Slug:    "test-subgroup-title",
 	}
@@ -30,7 +29,6 @@ func TestArchiveTemplateExecution(t *testing.T) {
 		Title:     "Test Primary Group Title",
 		Slug:      "test-primary-group-title",
 		SubGroups: []*models.EntryGroup{mockSubGroup},
-		Summary:   "Test Primary Group Summary",
 	}
 
 	data := models.GroupedDigestPageData{
@@ -81,7 +79,6 @@ func TestOverviewTemplateExecution(t *testing.T) {
 			{
 				Title: "Category A",
 				Slug: "category-a",
-				Summary: "Summary for Category A",
 				SubGroups: []*models.EntryGroup{
 					{
 						Title: "Feed 1",
@@ -100,53 +97,5 @@ func TestOverviewTemplateExecution(t *testing.T) {
 	}
 	if buf.Len() == 0 {
 		t.Error("OverviewTemplate execution resulted in empty output")
-	}
-}
-
-func TestTextToHTML(t *testing.T) {
-	tests := []struct {
-		name     string
-		input    string
-		expected string
-	}{
-		{
-			name:     "simple text",
-			input:    "Hello World",
-			expected: "Hello World",
-		},
-		{
-			name:     "text with newline",
-			input:    "Line 1\nLine 2",
-			expected: "Line 1<br>Line 2",
-		},
-		{
-			name:     "text with multiple newlines",
-			input:    "Line 1\n\nLine 3",
-			expected: "Line 1<br><br>Line 3",
-		},
-		{
-			name:     "text with HTML special characters",
-			input:    "<script>alert('hi')</script>",
-			expected: "&lt;script&gt;alert(&#39;hi&#39;)&lt;/script&gt;",
-		},
-		{
-			name:     "text with newlines and HTML special characters",
-			input:    "Line 1\n<p>Line 2</p>",
-			expected: "Line 1<br>&lt;p&gt;Line 2&lt;/p&gt;",
-		},
-		{
-			name:     "empty string",
-			input:    "",
-			expected: "",
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			result := textToHTML(tt.input)
-			if string(result) != tt.expected {
-				t.Errorf("textToHTML(%q): got %q, want %q", tt.input, result, tt.expected)
-			}
-		})
 	}
 }

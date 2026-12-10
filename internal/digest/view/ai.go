@@ -12,7 +12,6 @@ import (
 	"miniflux-digest/internal/models"
 	"miniflux-digest/internal/utils"
 	"sort"
-	"strings"
 	"sync"
 	"text/template"
 
@@ -164,7 +163,6 @@ func convertRawGroupsToDigestData(rawGroups map[string][]*models.Entry) []*model
 					Slug:    utils.Slugify(title),
 				},
 			},
-			Summary:      "",
 			TotalEntries: len(entries),
 			TotalFeeds:   getUniqueFeedIDs(entries),
 		}
@@ -175,50 +173,6 @@ func convertRawGroupsToDigestData(rawGroups map[string][]*models.Entry) []*model
 }
 
 
-
-func getSummaryForGroup(ctx context.Context, groupTitle string, entries []*models.Entry, llmService services.LLMService) (string, error) {
-	llmResponseWorker := createLLMWorker[SummaryResponse](ctx, llmService, llmWorkerConfig{
-		promptFormat:   summaryPrompt,
-		responseSchema: SummaryResponseSchema,
-		prepareEntries: func(entries []*models.Entry) any {
-			return prepareLLMEntries(entries)
-		},
-	}, groupTitle)
-
-	summaryWorker := func(chunk []*models.Entry) (string, error) {
-		resp, err := llmResponseWorker(chunk)
-		if err != nil {
-			return "", err
-		}
-		return resp.Summary, nil
-	}
-
-	partialSummaries, failedChunks := llm.ProcessInChunks(entries, MaxEntriesPerJob, summaryWorker)
-
-	if len(partialSummaries) == 0 {
-		return "", fmt.Errorf("all summary chunks failed for group '%s'", groupTitle)
-	}
-
-	// Reduce step: summarize the summaries
-	summariesString := strings.Join(partialSummaries, "\n\n---\n\n")
-	finalSummaryPromptStr := fmt.Sprintf(summaryOfSummariesPrompt, summariesString)
-
-	var finalSummaryResponse SummaryResponse
-	if err := llmService.GenerateContentWithResponse(ctx, finalSummaryPromptStr, SummaryResponseSchema, &finalSummaryResponse); err != nil {
-		return "", fmt.Errorf("summary of summaries failed: %w", err)
-	}
-
-	finalSummary := finalSummaryResponse.Summary
-	var failedItems []*models.Entry
-	for _, items := range failedChunks {
-		failedItems = append(failedItems, items...)
-	}
-	if len(failedItems) > 0 {
-		finalSummary += fmt.Sprintf("\n\n(Note: %d entries could not be included in the summary due to processing errors.)", len(failedItems))
-	}
-
-	return finalSummary, nil
-}
 
 func getSubGroupsForGroup(ctx context.Context, groupTitle string, entries []*models.Entry, llmService services.LLMService) ([]*models.EntryGroup, error) {
 	entryMap := make(map[int64]*models.Entry)
@@ -326,52 +280,6 @@ func getSubGroupsForGroup(ctx context.Context, groupTitle string, entries []*mod
 	return finalSubGroups, nil
 }
 
-func ProcessPrimaryGroupWithAI(ctx context.Context, pg *models.PrimaryGroup, llmService services.LLMService) (string, []*models.EntryGroup, error) {
-	entriesToProcess := pg.Entries
-
-	// If the group is large, process in chunks concurrently.
-	var finalSummary string
-	var finalSubGroups []*models.EntryGroup
-	var errSummary, errSubgroup error
-	var wg sync.WaitGroup
-
-	wg.Add(2)
-
-	// Goroutine for Summarization
-	go func() {
-		defer wg.Done()
-		finalSummary, errSummary = getSummaryForGroup(ctx, pg.Title, entriesToProcess, llmService)
-	}()
-
-	// Goroutine for Sub-grouping
-	go func() {
-		defer wg.Done()
-		finalSubGroups, errSubgroup = getSubGroupsForGroup(ctx, pg.Title, entriesToProcess, llmService)
-	}()
-
-	wg.Wait()
-
-	// Combine errors if any. For now, we just log them but don't halt everything.
-	if errSummary != nil {
-		log.Printf("Error generating summary for group '%s': %v", pg.Title, errSummary)
-	}
-	if errSubgroup != nil {
-		log.Printf("Error generating sub-groups for group '%s': %v", pg.Title, errSubgroup)
-		// If sub-grouping completely failed, create a single group as a fallback.
-		if finalSubGroups == nil {
-			finalSubGroups = []*models.EntryGroup{{ 
-				Title:        "Uncategorized",
-				Entries:      entriesToProcess,
-				Slug:         "uncategorized",
-				TotalEntries: len(entriesToProcess),
-				TotalFeeds:   getUniqueFeedIDs(entriesToProcess),
-			}}
-		}
-	}
-
-	return finalSummary, finalSubGroups, nil
-}
-
 func getUniqueFeedIDs(entries []*models.Entry) int {
 	uniqueFeedIDs := make(map[int64]bool)
 	for _, entry := range entries {
@@ -417,11 +325,9 @@ func BuildDigestDataByAI(entries []*models.Entry, ctx context.Context, llmServic
 
 	highLevelGroups = handleFailedAndUngroupedEntries(highLevelGroups, entries, groupedEntryIDs, failedChunks)
 
-	allPrimaryGroups := processHighLevelGroupsConcurrently(ctx, highLevelGroups, llmService)
-
-	sortPrimaryGroups(allPrimaryGroups)
-
-	return allPrimaryGroups
+	processHighLevelGroupsConcurrently(ctx, highLevelGroups, llmService)
+	sortPrimaryGroups(highLevelGroups)
+	return highLevelGroups
 }
 
 func initialAIGGrouping(ctx context.Context, entries []*models.Entry, llmService services.LLMService, categories []config.ConfigCategory) (map[string][]*models.Entry, map[int64]bool, map[string][]*models.Entry, []*models.PrimaryGroupDigestData) {
@@ -466,7 +372,6 @@ func handleFailedAndUngroupedEntries(highLevelGroups []*models.PrimaryGroupDiges
 					TotalFeeds:   getUniqueFeedIDs(chunkEntries),
 				},
 			},
-			Summary:      "These entries could not be processed by the AI during the initial grouping.",
 			TotalEntries: len(chunkEntries),
 			TotalFeeds:   getUniqueFeedIDs(chunkEntries),
 		})
@@ -533,7 +438,6 @@ func handleFailedAndUngroupedEntries(highLevelGroups []*models.PrimaryGroupDiges
 						TotalFeeds:   getUniqueFeedIDs(otherUngroupedEntries),
 					},
 				},
-				Summary:      "",
 				TotalEntries: len(otherUngroupedEntries),
 				TotalFeeds:   getUniqueFeedIDs(otherUngroupedEntries),
 			})
@@ -542,52 +446,31 @@ func handleFailedAndUngroupedEntries(highLevelGroups []*models.PrimaryGroupDiges
 	return highLevelGroups
 }
 
-func processHighLevelGroupsConcurrently(ctx context.Context, highLevelGroups []*models.PrimaryGroupDigestData, llmService services.LLMService) []*models.PrimaryGroupDigestData {
-	var allPrimaryGroups []*models.PrimaryGroupDigestData
+func processHighLevelGroupsConcurrently(ctx context.Context, groups []*models.PrimaryGroupDigestData, llmService services.LLMService) {
 	var wg sync.WaitGroup
-	var mu sync.Mutex
-
-	for _, hlg := range highLevelGroups {
-		wg.Add(1)
-		go func(hlg *models.PrimaryGroupDigestData) {
-			defer wg.Done()
-
-			var allEntriesInHlg []*models.Entry
-			for _, subGroup := range hlg.SubGroups {
-				allEntriesInHlg = append(allEntriesInHlg, subGroup.Entries...)
+	for _, group := range groups {
+		wg.Go(func() {
+			var entries []*models.Entry
+			for _, subGroup := range group.SubGroups {
+				entries = append(entries, subGroup.Entries...)
 			}
 
-			pg := &models.PrimaryGroup{
-				ID:      hlg.ID,
-				Title:   hlg.Title,
-				Entries: allEntriesInHlg,
-			}
-
-			summary, subGroups, err := ProcessPrimaryGroupWithAI(ctx, pg, llmService)
+			subGroups, err := getSubGroupsForGroup(ctx, group.Title, entries, llmService)
 			if err != nil {
-				log.Printf("Failed to process primary group '%s' with AI: %v. Using original group.", pg.Title, err)
-				hlg.SubGroups = []*models.EntryGroup{
-					{
-						Title:        pg.Title,
-						Entries:      pg.Entries,
-						Slug:         utils.Slugify(pg.Title),
-						TotalEntries: len(pg.Entries),
-						TotalFeeds:   getUniqueFeedIDs(pg.Entries),
-					},
-				}
-			} else {
-				hlg.Summary = summary
-				hlg.SubGroups = subGroups
+				log.Printf("Error generating sub-groups for group '%s': %v", group.Title, err)
+				group.SubGroups = []*models.EntryGroup{{
+					Title:        "Uncategorized",
+					Slug:         "uncategorized",
+					Entries:      entries,
+					TotalEntries: len(entries),
+					TotalFeeds:   getUniqueFeedIDs(entries),
+				}}
+				return
 			}
-
-			mu.Lock()
-			allPrimaryGroups = append(allPrimaryGroups, hlg)
-			mu.Unlock()
-		}(hlg)
+			group.SubGroups = subGroups
+		})
 	}
-
 	wg.Wait()
-	return allPrimaryGroups
 }
 
 func sortPrimaryGroups(allPrimaryGroups []*models.PrimaryGroupDigestData) {

@@ -68,7 +68,6 @@ func NewMockFeedIcons() []*models.FeedIcon {
 func NewMockEntryGroup() *models.EntryGroup {
 	return &models.EntryGroup{
 		Title:   "Test Group",
-		Summary: "This is a test group summary.",
 		Entries: CreateMockEntries(5),
 		Slug:    "test-group",
 	}

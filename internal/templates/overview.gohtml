@@ -32,11 +32,6 @@
                     <summary class="entry">
                         <a href="digests/{{.Slug}}.html" class="entry-link">{{.Title}}</a>
                     </summary>
-                    {{if .Summary}}
-                    <div class="entry-content">
-                        {{textToHTML .Summary}}
-                    </div>
-                    {{end}}
                     <div class="entry-meta">
                         <div class="entry-meta-tab">{{.TotalEntries}} entries from {{.TotalFeeds}} feeds.</div>
                         <div class="entry-meta-tab" style="margin-left: auto;"><a href="#" class="mark-as-read-link">Mark as read</a></div>

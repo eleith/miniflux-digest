@@ -105,14 +105,6 @@ section.header .date {
     color: var(--header-date-color);
 }
 
-section.summary div:first-of-type {
-    margin: 1rem auto;
-    padding: 0.5rem 1rem;
-    background-color: var(--container-background);
-    border: 1px solid var(--entry-border-color);
-    border-radius: 0.5rem;
-}
-
 h2.group-entries-title {
     font-size: 1.25rem;
     font-weight: 500;

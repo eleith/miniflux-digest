@@ -57,7 +57,6 @@ type OverviewTemplateData struct {
 
 type EntryGroup struct {
 	Title        string
-	Summary      string
 	Entries      []*Entry
 	Slug         string
 	TotalEntries int
@@ -66,7 +65,6 @@ type EntryGroup struct {
 
 type GroupTemplateData struct {
 	Title         string
-	Summary       string
 	Entries       []*Entry
 	GeneratedDate time.Time
 	FeedIcons     []*FeedIcon
@@ -85,7 +83,6 @@ type PrimaryGroupDigestData struct {
 	Title        string
 	Slug         string
 	SubGroups    []*EntryGroup
-	Summary      string
 	TotalEntries int
 	TotalFeeds   int
 }

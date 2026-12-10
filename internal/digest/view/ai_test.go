@@ -257,7 +257,7 @@ func TestConsolidatePrimaryGroups(t *testing.T) {
 	})
 }
 
-func TestProcessPrimaryGroupWithAI(t *testing.T) {
+func TestGetSubGroupsForGroup(t *testing.T) {
 	// --- Test Case 1: Small group (no chunking) ---
 	t.Run("small group - no chunking", func(t *testing.T) {
 		pg := &models.PrimaryGroup{
@@ -271,9 +271,6 @@ func TestProcessPrimaryGroupWithAI(t *testing.T) {
 
 		llmService := &mockLLMService{
 			GenerateContentFunc: func(ctx context.Context, prompt string, schema *genai.Schema) ([]byte, error) {
-				if schema == SummaryResponseSchema {
-					return json.Marshal(SummaryResponse{Summary: "Small group summary"})
-				}
 				if schema == SubGroupingResponseSchema {
 					return json.Marshal(SubGroupingResponse{SubGroups: []struct {
 						Title    string  `json:"title"`
@@ -284,9 +281,8 @@ func TestProcessPrimaryGroupWithAI(t *testing.T) {
 			},
 		}
 
-		summary, subGroups, err := ProcessPrimaryGroupWithAI(context.Background(), pg, llmService)
-		assert.NoError(t, err)
-		assert.Equal(t, "Small group summary", summary)
+		subGroups, err := getSubGroupsForGroup(context.Background(), pg.Title, pg.Entries, llmService)
+		require.NoError(t, err)
 		require.Len(t, subGroups, 1)
 		assert.Equal(t, "Sub 1", subGroups[0].Title)
 	})
@@ -297,35 +293,21 @@ func TestProcessPrimaryGroupWithAI(t *testing.T) {
 		for i := 0; i < 200; i++ { // Will create 2 chunks of 150
 			entries = append(entries, &models.Entry{ID: int64(i)})
 		}
-		pg := &models.PrimaryGroup{ID: 2, Title: "Large Group", Entries: entries}
-
+		entries[0].Title = "First batch marker"
 		llmService := &mockLLMService{
-			GenerateContentWithResponseFunc: func(ctx context.Context, prompt string, schema *genai.Schema, response interface{}) error {
-				isLargeChunk := len(prompt) > 10000 // Heuristic to differentiate chunks
-
-				// Summarization
-				if strings.Contains(prompt, "You are an expert at summarizing content") && !strings.Contains(prompt, "overviews of large swaths") { // Partial summary call
-					return json.Unmarshal([]byte(`{"summary": "Partial summary."}`), response)
+			GenerateContentFunc: func(_ context.Context, prompt string, schema *genai.Schema) ([]byte, error) {
+				if schema != SubGroupingResponseSchema {
+					return nil, errors.New("unexpected schema")
 				}
-				// Summary of summaries call
-				if strings.Contains(prompt, "You are an expert at creating overviews of large swaths of web updates and web content.") {
-					return json.Unmarshal([]byte(`{"summary": "Final synthesized summary."}`), response)
+				if strings.Contains(prompt, entries[0].Title) {
+					return []byte(`{"sub_groups":[{"title":"Chunk 1 Sub-Group","entry_ids":[0,1]}]}`), nil
 				}
-				// Sub-grouping
-				if strings.Contains(prompt, "You are an expert at organizing content") {
-					if isLargeChunk {
-						return json.Unmarshal([]byte(`{"sub_groups": [{"title": "Chunk 1 Sub-Group", "entry_ids": [0, 1]}]}`), response)
-					} else {
-						return json.Unmarshal([]byte(`{"sub_groups": [{"title": "Chunk 2 Sub-Group", "entry_ids": [150, 151]}]}`), response)
-					}
-				}
-				return fmt.Errorf("unexpected prompt: %s", prompt)
+				return []byte(`{"sub_groups":[{"title":"Chunk 2 Sub-Group","entry_ids":[150,151]}]}`), nil
 			},
 		}
 
-		summary, subGroups, err := ProcessPrimaryGroupWithAI(context.Background(), pg, llmService)
-		assert.NoError(t, err)
-		assert.Equal(t, "Final synthesized summary.", summary)
+		subGroups, err := getSubGroupsForGroup(context.Background(), "Large Group", entries, llmService)
+		require.NoError(t, err)
 		require.Len(t, subGroups, 3, "Expected 3 sub-groups: 2 from chunks + 1 for ungrouped")
 
 		sg1 := testutil.FindSubGroup(subGroups, "Chunk 1 Sub-Group")
@@ -337,7 +319,7 @@ func TestProcessPrimaryGroupWithAI(t *testing.T) {
 
 		assert.Len(t, sg1.Entries, 2)
 		assert.Len(t, sg2.Entries, 2)
-		assert.Equal(t, 196, uncat.TotalEntries) // 200 total - 4 grouped
+		assert.Equal(t, 196, uncat.TotalEntries)
 	})
 
 	// --- Test Case 3: Failure case ---
@@ -347,39 +329,21 @@ func TestProcessPrimaryGroupWithAI(t *testing.T) {
 			entries = append(entries, &models.Entry{ID: int64(i)})
 		}
 		entries[0].Title = "First batch marker"
-		pg := &models.PrimaryGroup{ID: 3, Title: "Failure Group", Entries: entries}
-
 		llmService := &mockLLMService{
-			GenerateContentFunc: func(ctx context.Context, prompt string, schema *genai.Schema) ([]byte, error) {
-				firstBatch := strings.Contains(prompt, entries[0].Title)
-
-				// Summarization: one chunk fails
-				if strings.Contains(prompt, "You are an expert at summarizing content") && !strings.Contains(prompt, "overviews of large swaths") { // Partial summary call
-					if firstBatch {
-						return json.Marshal(SummaryResponse{Summary: "Partial summary."})
-					}
-					return nil, errors.New("summary failed") // Second chunk fails
+			GenerateContentFunc: func(_ context.Context, prompt string, schema *genai.Schema) ([]byte, error) {
+				if schema != SubGroupingResponseSchema {
+					return nil, errors.New("unexpected schema")
 				}
-				// This handles the summary of summaries prompt
-				if strings.Contains(prompt, "You are an expert at creating overviews of large swaths of web updates and web content.") {
-					return json.Marshal(SummaryResponse{Summary: "Final summary from one chunk."})
+				if strings.Contains(prompt, entries[0].Title) {
+					// The successful reply claims an entry from the failed batch.
+					return []byte(`{"sub_groups":[{"title":"Good Sub-Group","entry_ids":[0,150]}]}`), nil
 				}
-				// The successful subgroup reply claims an entry from the failed batch.
-				if schema == SubGroupingResponseSchema {
-					if firstBatch {
-						return []byte(`{"sub_groups":[{"title":"Good Sub-Group","entry_ids":[0,150]}]}`), nil
-					}
-					return nil, errors.New("sub-grouping failed")
-				}
-				return nil, fmt.Errorf("unexpected prompt: %s", prompt)
+				return nil, errors.New("sub-grouping failed")
 			},
 		}
 
-		summary, subGroups, err := ProcessPrimaryGroupWithAI(context.Background(), pg, llmService)
-		assert.NoError(t, err) // The function itself shouldn't error
-
-		assert.Contains(t, summary, "Final summary from one chunk.")
-		assert.Contains(t, summary, "(Note: 50 entries could not be included") // 200 total - 150 in first chunk = 50 in second
+		subGroups, err := getSubGroupsForGroup(context.Background(), "Failure Group", entries, llmService)
+		require.NoError(t, err)
 
 		require.Len(t, subGroups, 3)
 		failedSg := testutil.FindSubGroup(subGroups, "Uncategorized - Processing Failed")
@@ -437,9 +401,7 @@ func TestBuildDigestDataByAI(t *testing.T) {
 		}
 		consolidationJSON, _ := json.Marshal(consolidationResp)
 
-		// 3. Summary & Sub-grouping Response
-		summaryResp := SummaryResponse{Summary: "Tech summary"}
-		summaryJSON, _ := json.Marshal(summaryResp)
+		// 3. Sub-grouping Response
 		subGroupingResp := SubGroupingResponse{
 			SubGroups: []struct {
 				Title    string  `json:"title"`
@@ -456,8 +418,6 @@ func TestBuildDigestDataByAI(t *testing.T) {
 					return groupingJSON, nil
 				case ConsolidationResponseSchema:
 					return consolidationJSON, nil
-				case SummaryResponseSchema:
-					return summaryJSON, nil
 				case SubGroupingResponseSchema:
 					assertGroupingSchema(t, schema, "sub_groups")
 					return subGroupingJSON, nil
@@ -472,7 +432,6 @@ func TestBuildDigestDataByAI(t *testing.T) {
 
 		techGroup := testutil.FindPrimaryGroup(groups, "Tech")
 		require.NotNil(t, techGroup)
-		assert.Equal(t, "Tech summary", techGroup.Summary)
 		assert.Equal(t, 3, techGroup.TotalEntries)
 		assert.Len(t, techGroup.SubGroups, 1)
 		assert.Equal(t, "Tech Sub-group", techGroup.SubGroups[0].Title)
@@ -515,10 +474,6 @@ func TestBuildDigestDataByAI(t *testing.T) {
 					assert.Contains(t, prompt, `group titled "Uncategorized"`)
 					assert.Contains(t, prompt, "every entry ID exactly once")
 					return groupingJSON, nil
-				}
-				
-				if schema == SummaryResponseSchema {
-					return json.Marshal(SummaryResponse{Summary: "Summary"})
 				}
 				if schema == SubGroupingResponseSchema {
 					// Return dummy subgroup
@@ -566,9 +521,6 @@ func TestBuildDigestDataByAI(t *testing.T) {
 		}
 		groupingJSON, _ := json.Marshal(groupingResp)
 
-		// Mock Summary/Sub-grouping for the "Uncategorized" group
-		summaryResp := SummaryResponse{Summary: "Uncategorized stuff"}
-		summaryJSON, _ := json.Marshal(summaryResp)
 		subGroupingResp := SubGroupingResponse{
 			SubGroups: []struct {
 				Title    string  `json:"title"`
@@ -585,8 +537,6 @@ func TestBuildDigestDataByAI(t *testing.T) {
 				case ConsolidationResponseSchema:
 					// Should not be called if < 10 groups, but handle just in case
 					return nil, nil 
-				case SummaryResponseSchema:
-					return summaryJSON, nil
 				case SubGroupingResponseSchema:
 					return subGroupingJSON, nil
 				default:
@@ -601,12 +551,9 @@ func TestBuildDigestDataByAI(t *testing.T) {
 		uncatGroup := groups[0]
 		assert.Equal(t, "Uncategorized", uncatGroup.Title)
 		
-		// Check that it contains all 3 entries (2 from LLM + 1 ungrouped)
-		var totalEntries int
-		for _, sg := range uncatGroup.SubGroups {
-			totalEntries += len(sg.Entries)
-		}
-		assert.Equal(t, 3, totalEntries, "Should contain all 3 entries")
+		require.Len(t, uncatGroup.SubGroups, 1)
+		assert.Equal(t, "Uncategorized", uncatGroup.SubGroups[0].Title)
+		assert.Equal(t, entries, uncatGroup.SubGroups[0].Entries)
 	})
 
 	t.Run("fallback to category grouping", func(t *testing.T) {
@@ -616,8 +563,17 @@ func TestBuildDigestDataByAI(t *testing.T) {
 			},
 		}
 
+		entries := []*models.Entry{
+			{ID: 1, GroupID: 101, GroupTitle: "Category A", FeedID: 1, FeedTitle: "Feed A"},
+			{ID: 2, GroupID: 102, GroupTitle: "Category B", FeedID: 2, FeedTitle: "Feed B"},
+		}
 		groups := BuildDigestDataByAI(entries, context.Background(), llmService, nil)
-		assert.Len(t, groups, 3, "Should fall back to 3 categories")
+		require.Len(t, groups, 2)
+		for i, group := range groups {
+			require.Len(t, group.SubGroups, 1)
+			assert.Equal(t, entries[i].FeedTitle, group.SubGroups[0].Title)
+			assert.Equal(t, entries[i:i+1], group.SubGroups[0].Entries)
+		}
 	})
 
 	// ... other fallback tests are similar and should still pass ...

@@ -8,6 +8,8 @@ import (
 	"miniflux-digest/internal/models"
 	"miniflux-digest/internal/testutil"
 	"sort"
+	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -42,8 +44,14 @@ func createLLMGrouperMockEntries() []*models.Entry {
 }
 
 func TestDigestService_BuildDigestData(t *testing.T) {
+	var calls atomic.Int32
 	mockLLM := &mockLLMService{
+		GenerateContentFunc: func(context.Context, string, *genai.Schema) ([]byte, error) {
+			calls.Add(1)
+			return nil, errors.New("unexpected unstructured LLM call")
+		},
 		GenerateContentWithResponseFunc: func(ctx context.Context, prompt string, schema *genai.Schema, response interface{}) error {
+			calls.Add(1)
 			switch schema {
 			case view.InitialGroupingResponseSchema:
 				if err := json.Unmarshal([]byte(`{
@@ -61,20 +69,15 @@ func TestDigestService_BuildDigestData(t *testing.T) {
 					return err
 				}
 				return nil
-			case view.SummaryResponseSchema:
-				if err := json.Unmarshal([]byte(`{"summary": "This is a summary."}`), response); err != nil {
-					return err
-				}
-				return nil
 			case view.SubGroupingResponseSchema:
-				if err := json.Unmarshal([]byte(`{
-						"sub_groups": [
-							{"title": "Sub-group 1", "entry_ids": [1]}
-						]
-					}`), response); err != nil {
-					return err
+				switch {
+				case strings.Contains(prompt, "'AI News'"):
+					return json.Unmarshal([]byte(`{"sub_groups":[{"title":"AI Story","entry_ids":[1]}]}`), response)
+				case strings.Contains(prompt, "'Go Lang'"):
+					return json.Unmarshal([]byte(`{"sub_groups":[{"title":"Go Story","entry_ids":[2]}]}`), response)
+				default:
+					return errors.New("unexpected subgroup topic")
 				}
-				return nil
 			default:
 				return errors.New("unexpected LLM call")
 			}
@@ -138,8 +141,9 @@ func TestDigestService_BuildDigestData(t *testing.T) {
 			t.Fatal("overviewData is nil")
 		}
 		if len(overviewData.PrimaryGroups) != 2 {
-			t.Errorf("Expected 2 primary groups, got %d", len(overviewData.PrimaryGroups))
+			t.Fatalf("Expected 2 primary groups, got %d", len(overviewData.PrimaryGroups))
 		}
+		assert.Equal(t, int32(3), calls.Load(), "one topic assignment and one clustering call per topic")
 		// Assert on sorted order
 		assert.Equal(t, "AI News", overviewData.PrimaryGroups[0].Title)
 		assert.Equal(t, "Go Lang", overviewData.PrimaryGroups[1].Title)
@@ -186,12 +190,6 @@ func TestDigestService_BuildDigestData(t *testing.T) {
 					}
 					return nil
 				}
-				if schema == view.SummaryResponseSchema {
-					if err := json.Unmarshal([]byte(`{"summary": "This is a summary."}`), response); err != nil {
-						return err
-					}
-					return nil
-				}
 				if schema == view.SubGroupingResponseSchema {
 					return errors.New("mock LLM sub-grouping error")
 				}
@@ -209,12 +207,10 @@ func TestDigestService_BuildDigestData(t *testing.T) {
 			t.Errorf("Expected 1 primary group, got %d", len(overviewData.PrimaryGroups))
 		}
 		group := overviewData.PrimaryGroups[0]
-		if group.Summary != "This is a summary." {
-			t.Errorf("Expected group summary to be present, got %q", group.Summary)
-		}
 		if len(group.SubGroups) != 1 || group.SubGroups[0].Title != "Uncategorized" {
-			t.Errorf("Expected a single 'Uncategorized' sub-group on error, got %+v", group.SubGroups)
+			t.Fatalf("Expected a single 'Uncategorized' sub-group on error, got %+v", group.SubGroups)
 		}
+		assert.Equal(t, aiEntries, group.SubGroups[0].Entries)
 	})
 }
 

@@ -67,15 +67,6 @@ A good consolidation would be:
 {{end}}
 `
 
-const summaryPrompt = `You are an expert at summarizing content for busy readers. You will be given a list of entries from a primary group titled '%s'.
-
-Your task is to write a concise, 2-3 sentence summary (under 250 words) that achieves two goals:
-1.  **Provide a high-level overview** of the main themes in the group.
-2.  **Highlight the most significant or surprising entries.** This could be a major announcement, a controversial opinion, or a particularly popular discussion.
-
-The goal is to give the reader enough information to quickly decide if this group contains entries they want to explore further. Do not just list the topics; provide some insight into the content.
-`
-
 const subGroupingPrompt = `You are an expert at organizing content. You will be given a list of entries that are already part of a primary group titled '%s'.
 
 Your task is to create smaller, more granular sub-groups to help a user navigate the content.
@@ -91,19 +82,6 @@ Your task is to create smaller, more granular sub-groups to help a user navigate
 - **Titles:** Use descriptive titles (3-7 words).
 
 An entry can only belong to one sub-group.
-`
-
-const summaryOfSummariesPrompt = `You are an expert at creating overviews of large swaths of web updates and web content.
-
-Your task is to write a concise, 2-3 sentence summary (under 250 words) that achieves two goals:
-1.  **Provide a high-level overview** of the main themes.
-2.  **Highlight the most significant or surprising entries.** This could be a major announcement, a controversial opinion, or a particularly popular discussion.
-
-The goal is to give the reader enough information to quickly decide if this group contains entries they want to explore further. Do not just list the topics; provide some insight into the content.
-
-Here are the summaries to combine:
-----------------------------
-%s
 `
 
 // --- Prompt Response Types ---
@@ -166,19 +144,6 @@ var ConsolidationResponseSchema = &genai.Schema{
 					},
 				},
 			},
-		},
-	},
-}
-
-type SummaryResponse struct {
-	Summary string `json:"summary"`
-}
-
-var SummaryResponseSchema = &genai.Schema{
-	Type: genai.TypeObject,
-	Properties: map[string]*genai.Schema{
-		"summary": {
-			Type: genai.TypeString,
 		},
 	},
 }
