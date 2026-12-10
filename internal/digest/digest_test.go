@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"miniflux-digest/internal/config"
 	"miniflux-digest/internal/digest/view"
 	"miniflux-digest/internal/models"
 	"miniflux-digest/internal/testutil"
@@ -92,7 +93,7 @@ func TestDigestService_BuildDigestData(t *testing.T) {
 	}
 
 	t.Run("view=date", func(t *testing.T) {
-		overviewData := digestService.BuildDigestData(entries, icons, "date", "", nil, "")
+		overviewData := digestService.BuildDigestData(entries, icons, config.ConfigDigest{View: "date"})
 		if overviewData == nil {
 			t.Fatal("overviewData is nil")
 		}
@@ -115,7 +116,7 @@ func TestDigestService_BuildDigestData(t *testing.T) {
 	})
 
 	t.Run("view=category", func(t *testing.T) {
-		overviewData := digestService.BuildDigestData(entries, icons, "category", "", nil, "")
+		overviewData := digestService.BuildDigestData(entries, icons, config.ConfigDigest{View: "category"})
 		if overviewData == nil {
 			t.Fatal("overviewData is nil")
 		}
@@ -136,7 +137,7 @@ func TestDigestService_BuildDigestData(t *testing.T) {
 
 	t.Run("view=ai", func(t *testing.T) {
 		aiEntries := createLLMGrouperMockEntries()
-		overviewData := digestService.BuildDigestData(aiEntries, icons, "ai", "", nil, "")
+		overviewData := digestService.BuildDigestData(aiEntries, icons, config.ConfigDigest{View: "ai"})
 		if overviewData == nil {
 			t.Fatal("overviewData is nil")
 		}
@@ -162,7 +163,7 @@ func TestDigestService_BuildDigestData(t *testing.T) {
 		}
 		digestService := NewDigestService(mockLLM)
 		aiEntries := createLLMGrouperMockEntries()
-		overviewData := digestService.BuildDigestData(aiEntries, icons, "ai", "", nil, "")
+		overviewData := digestService.BuildDigestData(aiEntries, icons, config.ConfigDigest{View: "ai"})
 
 		if overviewData == nil {
 			t.Fatal("overviewData is nil")
@@ -201,7 +202,7 @@ func TestDigestService_BuildDigestData(t *testing.T) {
 		}
 		digestService := NewDigestService(mockLLM)
 		aiEntries := createLLMGrouperMockEntries()
-		overviewData := digestService.BuildDigestData(aiEntries, icons, "ai", "", nil, "")
+		overviewData := digestService.BuildDigestData(aiEntries, icons, config.ConfigDigest{View: "ai"})
 
 		if overviewData == nil {
 			t.Fatal("overviewData is nil")

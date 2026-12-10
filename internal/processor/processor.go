@@ -46,14 +46,7 @@ func ProcessDigest(application *app.App, digestIndex int) (*os.File, []*os.File,
 		}
 	}
 
-	data := application.DigestService.BuildDigestData(
-		digestEntries,
-		icons,
-		digestConfig.View,
-		digestConfig.Host,
-		digestConfig.Categories,
-		digestConfig.Title,
-	)
+	data := application.DigestService.BuildDigestData(digestEntries, icons, digestConfig)
 
 	if len(digestEntries) == 0 {
 		return nil, nil, data, nil

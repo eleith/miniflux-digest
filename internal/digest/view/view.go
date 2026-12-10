@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-func BuildDigestDataForView(entries []*models.Entry, icons map[int64]*models.FeedIcon, viewType string, digestHost string, llmService services.LLMService, categories []config.ConfigCategory, digestTitle string) *models.OverviewTemplateData {
+func BuildDigestDataForView(entries []*models.Entry, icons map[int64]*models.FeedIcon, digest config.ConfigDigest, llmService services.LLMService) *models.OverviewTemplateData {
 	iconsSlice := make([]*models.FeedIcon, 0, len(icons))
 	for _, icon := range icons {
 		iconsSlice = append(iconsSlice, icon)
@@ -18,16 +18,16 @@ func BuildDigestDataForView(entries []*models.Entry, icons map[int64]*models.Fee
 
 	var resultPrimaryGroups []*models.PrimaryGroupDigestData
 
-	switch viewType {
+	switch digest.View {
 	case "date":
 		resultPrimaryGroups = BuildDigestDataByDate(entries)
 	case "category", "default":
 		resultPrimaryGroups = BuildDigestDataByCategory(entries)
 	case "ai":
-		resultPrimaryGroups = BuildDigestDataByAI(entries, context.Background(), llmService, categories)
+		resultPrimaryGroups = buildTopicFirstDigest(entries, context.Background(), llmService, digest.Categories)
 	}
 
-	if viewType == "date" || viewType == "category" {
+	if digest.View == "date" || digest.View == "category" {
 		for _, pg := range resultPrimaryGroups {
 			for _, sg := range pg.SubGroups {
 				sort.Slice(sg.Entries, func(i, j int) bool {
@@ -61,8 +61,8 @@ func BuildDigestDataForView(entries []*models.Entry, icons map[int64]*models.Fee
 	}
 
 	return &models.OverviewTemplateData{
-		DigestTitle:   digestTitle,
-		DigestSlug:    utils.Slugify(digestTitle),
+		DigestTitle:   digest.Title,
+		DigestSlug:    utils.Slugify(digest.Title),
 		Entries:       entries,
 		GeneratedDate: time.Now(),
 		FeedIcons:     iconsSlice,
@@ -71,6 +71,6 @@ func BuildDigestDataForView(entries []*models.Entry, icons map[int64]*models.Fee
 
 		TotalEntries: len(entries),
 		TotalFeeds:   len(uniqueFeedIDs),
-		DigestHost:   digestHost,
+		DigestHost:   digest.Host,
 	}
 }

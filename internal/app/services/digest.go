@@ -6,5 +6,5 @@ import (
 )
 
 type DigestService interface {
-	BuildDigestData(entries []*models.Entry, icons map[int64]*models.FeedIcon, view string, digestHost string, categories []config.ConfigCategory, digestTitle string) *models.OverviewTemplateData
+	BuildDigestData(entries []*models.Entry, icons map[int64]*models.FeedIcon, digest config.ConfigDigest) *models.OverviewTemplateData
 }

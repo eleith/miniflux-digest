@@ -307,7 +307,7 @@ func prepareLLMEntries(entries []*models.Entry) []llmEntry {
 	return llmEntries
 }
 
-func BuildDigestDataByAI(entries []*models.Entry, ctx context.Context, llmService services.LLMService, categories []config.ConfigCategory) []*models.PrimaryGroupDigestData {
+func buildTopicFirstDigest(entries []*models.Entry, ctx context.Context, llmService services.LLMService, categories []config.ConfigCategory) []*models.PrimaryGroupDigestData {
 	rawGroups, groupedEntryIDs, failedChunks, fallbackGroups := initialAIGGrouping(ctx, entries, llmService, categories)
 	if fallbackGroups != nil {
 		return fallbackGroups
@@ -325,11 +325,7 @@ func BuildDigestDataByAI(entries []*models.Entry, ctx context.Context, llmServic
 	highLevelGroups = handleFailedAndUngroupedEntries(highLevelGroups, entries, groupedEntryIDs, failedChunks)
 
 	processHighLevelGroupsConcurrently(ctx, highLevelGroups, llmService)
-	for _, group := range highLevelGroups {
-		group.StoryPreview = buildStoryPreview(group.SubGroups)
-	}
-	sortPrimaryGroups(highLevelGroups)
-	return highLevelGroups
+	return finishAITopics(highLevelGroups)
 }
 
 func initialAIGGrouping(ctx context.Context, entries []*models.Entry, llmService services.LLMService, categories []config.ConfigCategory) (map[string][]*models.Entry, map[int64]bool, map[string][]*models.Entry, []*models.PrimaryGroupDigestData) {
@@ -338,11 +334,7 @@ func initialAIGGrouping(ctx context.Context, entries []*models.Entry, llmService
 	// If all chunks failed and we have no raw groups, fall back to category grouping.
 	if len(rawGroups) == 0 && len(failedChunks) > 0 {
 		log.Printf("All AI grouping chunks failed, falling back to category grouping.")
-		categoryGroups := BuildDigestDataByCategory(entries)
-		if len(categoryGroups) == 1 && len(entries) > 1 {
-			return nil, nil, nil, BuildDigestDataByDate(entries)
-		}
-		return nil, nil, nil, categoryGroups
+		return nil, nil, nil, fallbackAIGroups(entries)
 	}
 	return rawGroups, groupedEntryIDs, failedChunks, nil
 }
@@ -473,6 +465,22 @@ func processHighLevelGroupsConcurrently(ctx context.Context, groups []*models.Pr
 		})
 	}
 	wg.Wait()
+}
+
+func fallbackAIGroups(entries []*models.Entry) []*models.PrimaryGroupDigestData {
+	categoryGroups := BuildDigestDataByCategory(entries)
+	if len(categoryGroups) == 1 && len(entries) > 1 {
+		return BuildDigestDataByDate(entries)
+	}
+	return categoryGroups
+}
+
+func finishAITopics(groups []*models.PrimaryGroupDigestData) []*models.PrimaryGroupDigestData {
+	for _, group := range groups {
+		group.StoryPreview = buildStoryPreview(group.SubGroups)
+	}
+	sortPrimaryGroups(groups)
+	return groups
 }
 
 func sortPrimaryGroups(allPrimaryGroups []*models.PrimaryGroupDigestData) {

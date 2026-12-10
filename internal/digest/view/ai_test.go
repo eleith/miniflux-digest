@@ -365,7 +365,7 @@ func TestGetSubGroupsForGroup(t *testing.T) {
 	})
 }
 
-func TestBuildDigestDataByAI(t *testing.T) {
+func TestBuildTopicFirstDigest(t *testing.T) {
 	entries := []*models.Entry{
 		{ID: 1, Title: "E1", GroupID: 101, GroupTitle: "C1", Date: time.Now()},
 		{ID: 2, Title: "E2", GroupID: 101, GroupTitle: "C1", Date: time.Now()},
@@ -432,7 +432,7 @@ func TestBuildDigestDataByAI(t *testing.T) {
 			},
 		}
 
-		groups := BuildDigestDataByAI(entries, context.Background(), llmService, nil)
+		groups := buildTopicFirstDigest(entries, context.Background(), llmService, nil)
 		assert.Len(t, groups, 2, "Expected 1 consolidated group + 1 uncategorized")
 
 		techGroup := testutil.FindPrimaryGroup(groups, "Tech")
@@ -491,7 +491,7 @@ func TestBuildDigestDataByAI(t *testing.T) {
 			},
 		}
 
-		groups := BuildDigestDataByAI(entries, context.Background(), llmService, userCategories)
+		groups := buildTopicFirstDigest(entries, context.Background(), llmService, userCategories)
 		
 		// Expected: Strict Cat A, Strict Cat B, Uncategorized (for 3 & 4)
 		assert.Len(t, groups, 3) 
@@ -550,7 +550,7 @@ func TestBuildDigestDataByAI(t *testing.T) {
 			},
 		}
 
-		groups := BuildDigestDataByAI(entries, context.Background(), llmService, nil)
+		groups := buildTopicFirstDigest(entries, context.Background(), llmService, nil)
 		
 		require.Len(t, groups, 1, "Expected exactly 1 group (merged Uncategorized)")
 		uncatGroup := groups[0]
@@ -573,7 +573,7 @@ func TestBuildDigestDataByAI(t *testing.T) {
 			{ID: 1, GroupID: 101, GroupTitle: "Category A", FeedID: 1, FeedTitle: "Feed A"},
 			{ID: 2, GroupID: 102, GroupTitle: "Category B", FeedID: 2, FeedTitle: "Feed B"},
 		}
-		groups := BuildDigestDataByAI(entries, context.Background(), llmService, nil)
+		groups := buildTopicFirstDigest(entries, context.Background(), llmService, nil)
 		require.Len(t, groups, 2)
 		for i, group := range groups {
 			assert.Empty(t, group.StoryPreview)

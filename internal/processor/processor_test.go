@@ -16,11 +16,11 @@ import (
 )
 
 type mockDigestService struct {
-	buildDigestDataFunc func(entries []*models.Entry, icons map[int64]*models.FeedIcon, view string, digestHost string, categories []config.ConfigCategory, digestTitle string) *models.OverviewTemplateData
+	buildDigestDataFunc func(entries []*models.Entry, icons map[int64]*models.FeedIcon, digest config.ConfigDigest) *models.OverviewTemplateData
 }
 
-func (m *mockDigestService) BuildDigestData(entries []*models.Entry, icons map[int64]*models.FeedIcon, view string, digestHost string, categories []config.ConfigCategory, digestTitle string) *models.OverviewTemplateData {
-	return m.buildDigestDataFunc(entries, icons, view, digestHost, categories, digestTitle)
+func (m *mockDigestService) BuildDigestData(entries []*models.Entry, icons map[int64]*models.FeedIcon, digest config.ConfigDigest) *models.OverviewTemplateData {
+	return m.buildDigestDataFunc(entries, icons, digest)
 }
 
 type mockArchiveService struct {
@@ -89,7 +89,7 @@ func TestProcessDigestMarkEntriesRead(t *testing.T) {
 				},
 			}
 			digest := &mockDigestService{
-				buildDigestDataFunc: func(entries []*models.Entry, _ map[int64]*models.FeedIcon, _, _ string, _ []config.ConfigCategory, _ string) *models.OverviewTemplateData {
+				buildDigestDataFunc: func(entries []*models.Entry, _ map[int64]*models.FeedIcon, _ config.ConfigDigest) *models.OverviewTemplateData {
 					overviewData.Entries = entries
 					return overviewData
 				},

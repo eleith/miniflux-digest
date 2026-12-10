@@ -261,7 +261,7 @@ func (m *mockEmailService) Send(smtpConfig config.ConfigSmtp, digestConfig confi
 
 type mockDigestService struct{}
 
-func (m *mockDigestService) BuildDigestData(entries []*models.Entry, icons map[int64]*models.FeedIcon, view string, digestHost string, categories []config.ConfigCategory, digestTitle string) *models.OverviewTemplateData {
+func (m *mockDigestService) BuildDigestData(entries []*models.Entry, icons map[int64]*models.FeedIcon, digest config.ConfigDigest) *models.OverviewTemplateData {
 	return &models.OverviewTemplateData{Entries: entries}
 }
 
