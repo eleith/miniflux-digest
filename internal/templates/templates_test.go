@@ -2,11 +2,13 @@ package templates
 
 import (
 	"bytes"
-	"miniflux-digest/internal/models"
-	"miniflux-digest/internal/testutil"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
+
+	"miniflux-digest/internal/models"
+	"miniflux-digest/internal/testutil"
 )
 
 func TestTemplates(t *testing.T) {
@@ -23,8 +25,8 @@ func TestArchiveTemplateExecution(t *testing.T) {
 	mockSubGroup := &models.EntryGroup{
 		Title: "Test SubGroup Title",
 		Entries: []*models.Entry{
-			{ID: 1, Title: "First article"},
-			{ID: 2, Title: "Second article"},
+			{ID: 1, Title: "First article", URL: "https://publisher.test/first", ReaderURL: "https://reader.test/rss/feed/4/entry/1"},
+			{ID: 2, Title: "Second article", URL: "https://publisher.test/second"},
 		},
 		Slug: "test-subgroup-title",
 	}
@@ -38,7 +40,7 @@ func TestArchiveTemplateExecution(t *testing.T) {
 	data := models.GroupedDigestPageData{
 		PrimaryGroup: mockPrimaryGroup,
 		FeedIcons:    testutil.NewMockFeedIcons(),
-		MinifluxHost: "http://localhost:8080",
+		DigestHost:   "https://digest.test",
 	}
 
 	var buf bytes.Buffer
@@ -59,16 +61,37 @@ func TestArchiveTemplateExecution(t *testing.T) {
 			t.Errorf("topic section missing %q", want)
 		}
 	}
+	first, second, ok := strings.Cut(section, `<section class="entry" data-entry-id="2">`)
+	if !ok {
+		t.Fatal("archive missing second article")
+	}
+	for _, want := range []string{
+		`<a href="https://publisher\.test/first"[^>]*\sdata-link-external>permalink</a>`,
+		`<a href="https://reader\.test/rss/feed/4/entry/1"[^>]*\sdata-link-internal>source</a>`,
+	} {
+		if !regexp.MustCompile(want).MatchString(first) {
+			t.Errorf("first article missing anchor matching %q", want)
+		}
+	}
+	if !regexp.MustCompile(`<a href="https://publisher\.test/second"[^>]*\sdata-link-external>permalink</a>`).MatchString(second) {
+		t.Error("article without a reader URL should have a permalink")
+	}
+	if regexp.MustCompile(`<a\s[^>]*\sdata-link-internal[\s=>]`).MatchString(second) {
+		t.Error("article without a reader URL must not have a source link")
+	}
+	if !strings.Contains(buf.String(), `content="https://digest.test/digests/test-primary-group-title.html"`) {
+		t.Error("archive missing digest URL")
+	}
 }
 
 func TestEmailTemplateExecution(t *testing.T) {
 	data := models.OverviewTemplateData{
-		Entries: testutil.NewMockEntries(),
+		Entries:   testutil.NewMockEntries(),
 		FeedIcons: testutil.NewMockFeedIcons(),
 	}
 	textData := &EmailTemplateData{
 		OverviewTemplateData: data,
-		URL:          "https://example.com",
+		URL:                  "https://example.com",
 	}
 	var buf bytes.Buffer
 	err := EmailTemplate.Execute(&buf, textData)
@@ -82,13 +105,12 @@ func TestEmailTemplateExecution(t *testing.T) {
 
 func TestOverviewTemplateExecution(t *testing.T) {
 	data := models.OverviewTemplateData{
-		Entries: testutil.NewMockEntries(),
+		Entries:       testutil.NewMockEntries(),
 		GeneratedDate: time.Now(),
-		FeedIcons: testutil.NewMockFeedIcons(),
-		
+		FeedIcons:     testutil.NewMockFeedIcons(),
+
 		TotalEntries: 192,
-		TotalFeeds: 3,
-		MinifluxHost: "http://localhost:8080",
+		TotalFeeds:   3,
 		PrimaryGroups: []*models.PrimaryGroupDigestData{
 			{
 				Title:        "Category A",

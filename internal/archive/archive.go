@@ -130,7 +130,6 @@ func (s *ArchiveServiceImpl) MakeArchiveHTML(data *models.OverviewTemplateData, 
 		groupedPageData := &models.GroupedDigestPageData{
 			PrimaryGroup:  primaryGroup,
 			FeedIcons:     groupIconsSlice,
-			MinifluxHost:  data.MinifluxHost,
 			GeneratedDate: data.GeneratedDate,
 			TotalEntries:  totalEntriesInPrimaryGroup,
 			DigestHost:    data.DigestHost,

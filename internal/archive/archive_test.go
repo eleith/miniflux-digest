@@ -29,7 +29,6 @@ func TestGetHTML(t *testing.T) {
 	data := models.GroupedDigestPageData{
 		PrimaryGroup: mockPrimaryGroup,
 		FeedIcons:    testutil.NewMockFeedIcons(),
-		MinifluxHost: "http://localhost:8080",
 	}
 
 	html, err := archiveService.getHTML(templates.ArchiveTemplate, &data, true)

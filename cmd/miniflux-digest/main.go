@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/go-co-op/gocron/v2"
-	miniflux "miniflux.app/v2/client"
 
 	"miniflux-digest/internal/app"
 	"miniflux-digest/internal/archive"
@@ -118,8 +117,7 @@ func main() {
 }
 
 func initServices(cfg *config.Config) (*app.App, error) {
-	minifluxClient := miniflux.NewClient(cfg.Miniflux.Host, cfg.Miniflux.ApiToken)
-	clientWrapper := app.NewMinifluxClientWrapper(minifluxClient)
+	minifluxClient := app.NewMinifluxClientWrapper(cfg.Miniflux.Host, cfg.Miniflux.ApiToken)
 
 	llmService, err := llm.NewGeminiService(cfg.AI)
 
@@ -135,7 +133,7 @@ func initServices(cfg *config.Config) (*app.App, error) {
 		app.WithConfig(cfg),
 		app.WithArchiveService(archiveSvc),
 		app.WithEmailService(emailSvc),
-		app.WithMinifluxClientService(clientWrapper),
+		app.WithMinifluxClientService(minifluxClient),
 		app.WithDigestService(digestService),
 		app.WithLLMService(llmService),
 	)

@@ -65,10 +65,12 @@
                         data-link-comments>comments</a>
                 </div>
                 {{end}}
+                {{if .ReaderURL}}
                 <div class="entry-meta-tab">
-                    <a href="{{$.MinifluxHost}}/feed/{{.FeedID}}/entry/{{.ID}}" target="_blank" rel="noopener noreferrer"
+                    <a href="{{.ReaderURL}}" target="_blank" rel="noopener noreferrer"
                         class="entry-link" data-link-internal>source</a>
                 </div>
+                {{end}}
             </div>
         </section>
         {{end}}

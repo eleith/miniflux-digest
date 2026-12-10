@@ -3,7 +3,10 @@ package app
 import (
 	"cmp"
 	"fmt"
+	"net/url"
 	"slices"
+	"strconv"
+	"strings"
 
 	"miniflux-digest/internal/models"
 	miniflux "miniflux.app/v2/client"
@@ -12,11 +15,37 @@ import (
 const minifluxUnreadPageSize = 1000
 
 type MinifluxClientWrapper struct {
-	client *miniflux.Client
+	client     *miniflux.Client
+	readerBase string
 }
 
-func NewMinifluxClientWrapper(client *miniflux.Client) *MinifluxClientWrapper {
-	return &MinifluxClientWrapper{client: client}
+func NewMinifluxClientWrapper(host, token string) *MinifluxClientWrapper {
+	return &MinifluxClientWrapper{
+		client:     miniflux.NewClient(host, token),
+		readerBase: minifluxReaderBase(host),
+	}
+}
+
+func minifluxReaderBase(host string) string {
+	base, err := url.Parse(host)
+	if err != nil {
+		return ""
+	}
+	isAbsoluteHTTPURL := (base.Scheme == "http" || base.Scheme == "https") && base.Hostname() != ""
+	if !isAbsoluteHTTPURL {
+		return ""
+	}
+	if port := base.Port(); port != "" {
+		if _, err := strconv.ParseUint(port, 10, 16); err != nil {
+			return ""
+		}
+	}
+	origin := url.URL{Scheme: base.Scheme, Host: base.Host}
+
+	// Match the SDK's suffix trimming without cleaning the escaped deployment path.
+	path := strings.TrimSuffix(base.EscapedPath(), "/")
+	path = strings.TrimSuffix(path, "/v1")
+	return origin.String() + path
 }
 
 func (m *MinifluxClientWrapper) FeedIcon(feedID int64) (*models.FeedIcon, error) {
@@ -63,7 +92,7 @@ func (m *MinifluxClientWrapper) GetAllUnreadEntries() ([]*models.Entry, error) {
 			if !continuesDescending {
 				return nil, fmt.Errorf("miniflux: unread entry ID %d out of order after %d", entry.ID, lastSeenEntryID)
 			}
-			entries = append(entries, digestEntryFromMiniflux(entry))
+			entries = append(entries, m.digestEntryFromMiniflux(entry))
 			lastSeenEntryID = entry.ID
 		}
 		filter.BeforeEntryID = lastSeenEntryID
@@ -78,7 +107,7 @@ func (m *MinifluxClientWrapper) GetAllUnreadEntries() ([]*models.Entry, error) {
 	return entries, nil
 }
 
-func digestEntryFromMiniflux(entry *miniflux.Entry) *models.Entry {
+func (m *MinifluxClientWrapper) digestEntryFromMiniflux(entry *miniflux.Entry) *models.Entry {
 	digestEntry := &models.Entry{
 		ID:          entry.ID,
 		Title:       entry.Title,
@@ -87,6 +116,9 @@ func digestEntryFromMiniflux(entry *miniflux.Entry) *models.Entry {
 		FeedID:      entry.FeedID,
 		CommentsURL: entry.CommentsURL,
 		Date:        entry.Date,
+	}
+	if m.readerBase != "" && entry.FeedID > 0 {
+		digestEntry.ReaderURL = fmt.Sprintf("%s/feed/%d/entry/%d", m.readerBase, entry.FeedID, entry.ID)
 	}
 	if entry.Feed != nil {
 		digestEntry.FeedTitle = entry.Feed.Title

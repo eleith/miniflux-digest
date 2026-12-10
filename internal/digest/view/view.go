@@ -10,14 +10,13 @@ import (
 	"time"
 )
 
-func BuildDigestDataForView(entries []*models.Entry, icons map[int64]*models.FeedIcon, viewType string, minifluxHost string, digestHost string, llmService services.LLMService, categories []config.ConfigCategory, digestTitle string) *models.OverviewTemplateData {
+func BuildDigestDataForView(entries []*models.Entry, icons map[int64]*models.FeedIcon, viewType string, digestHost string, llmService services.LLMService, categories []config.ConfigCategory, digestTitle string) *models.OverviewTemplateData {
 	iconsSlice := make([]*models.FeedIcon, 0, len(icons))
 	for _, icon := range icons {
 		iconsSlice = append(iconsSlice, icon)
 	}
 
 	var resultPrimaryGroups []*models.PrimaryGroupDigestData
-	
 
 	switch viewType {
 	case "date":
@@ -62,19 +61,16 @@ func BuildDigestDataForView(entries []*models.Entry, icons map[int64]*models.Fee
 	}
 
 	return &models.OverviewTemplateData{
-		DigestTitle:     digestTitle,
-		DigestSlug:      utils.Slugify(digestTitle),
-		Entries:         entries,
-		GeneratedDate:   time.Now(),
-		FeedIcons:       iconsSlice,
-		PrimaryGroups:   resultPrimaryGroups,
-		EntryGroups:     allEntryGroups,
-		
-		TotalEntries:    len(entries),
-		TotalFeeds:      len(uniqueFeedIDs),
-		MinifluxHost:    minifluxHost,
-		DigestHost:      digestHost,
+		DigestTitle:   digestTitle,
+		DigestSlug:    utils.Slugify(digestTitle),
+		Entries:       entries,
+		GeneratedDate: time.Now(),
+		FeedIcons:     iconsSlice,
+		PrimaryGroups: resultPrimaryGroups,
+		EntryGroups:   allEntryGroups,
+
+		TotalEntries: len(entries),
+		TotalFeeds:   len(uniqueFeedIDs),
+		DigestHost:   digestHost,
 	}
 }
-
-

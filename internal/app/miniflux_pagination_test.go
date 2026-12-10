@@ -63,7 +63,7 @@ func newUnreadEntriesClient(t *testing.T, pages []unreadPage) *app.MinifluxClien
 		server.Close()
 		assert.Equal(t, len(pages), int(calls.Load()), "unread page requests")
 	})
-	return app.NewMinifluxClientWrapper(miniflux.NewClient(server.URL, "test-token"))
+	return app.NewMinifluxClientWrapper(server.URL, "test-token")
 }
 
 func TestGetAllUnreadEntriesReturnsEveryPageInChronologicalOrder(t *testing.T) {

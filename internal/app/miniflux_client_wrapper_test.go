@@ -12,7 +12,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	miniflux "miniflux.app/v2/client"
 )
 
 func TestMinifluxClientWrapper_FeedIcon(t *testing.T) {
@@ -23,8 +22,7 @@ func TestMinifluxClientWrapper_FeedIcon(t *testing.T) {
 	}))
 	defer server.Close()
 
-	client := miniflux.NewClient(server.URL, "test-token")
-	wrapper := app.NewMinifluxClientWrapper(client)
+	wrapper := app.NewMinifluxClientWrapper(server.URL, "test-token")
 
 	icon, err := wrapper.FeedIcon(1)
 	if err != nil {
@@ -57,7 +55,7 @@ func TestMinifluxClientWrapper_MarkEntriesRead(t *testing.T) {
 	}))
 	defer server.Close()
 
-	wrapper := app.NewMinifluxClientWrapper(miniflux.NewClient(server.URL, "test-token"))
+	wrapper := app.NewMinifluxClientWrapper(server.URL, "test-token")
 	require.NoError(t, wrapper.MarkEntriesRead([]int64{17, 29}))
 	assert.Equal(t, int32(1), calls.Load())
 }
@@ -68,6 +66,29 @@ func TestMinifluxClientWrapper_MarkEntriesReadReturnsAPIError(t *testing.T) {
 	}))
 	defer server.Close()
 
-	wrapper := app.NewMinifluxClientWrapper(miniflux.NewClient(server.URL, "test-token"))
+	wrapper := app.NewMinifluxClientWrapper(server.URL, "test-token")
 	require.Error(t, wrapper.MarkEntriesRead([]int64{17}))
+}
+
+func TestMinifluxClientWrapperUsesConfiguredPrefixForAPIAndReader(t *testing.T) {
+	const prefix = "/team%2Fdocs/v1"
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, prefix+"/v1/entries", r.URL.EscapedPath())
+		assert.Equal(t, "test-token", r.Header.Get("X-Auth-Token"))
+		response := `{"entries":[{"id":17,"feed_id":4,"url":"https://publisher.test/article"}]}`
+		if r.URL.Query().Get("before_entry_id") == "17" {
+			response = `{"entries":[]}`
+		}
+		if _, err := fmt.Fprintln(w, response); err != nil {
+			t.Errorf("write unread page: %v", err)
+		}
+	}))
+	defer server.Close()
+
+	wrapper := app.NewMinifluxClientWrapper(server.URL+prefix+"/v1/", "test-token")
+	entries, err := wrapper.GetAllUnreadEntries()
+	require.NoError(t, err)
+	require.Len(t, entries, 1)
+	assert.Equal(t, server.URL+prefix+"/feed/4/entry/17", entries[0].ReaderURL)
+	assert.Equal(t, "https://publisher.test/article", entries[0].URL)
 }

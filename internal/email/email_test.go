@@ -61,7 +61,6 @@ func TestSend(t *testing.T) {
 			testutil.NewMockEntryGroup(),
 		},
 		PrimaryGroups: []*models.PrimaryGroupDigestData{},
-		MinifluxHost: "https://example.com",
 	}
 
 	// In a real scenario, you would use a mock SMTP server.

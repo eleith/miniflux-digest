@@ -23,8 +23,6 @@ import (
 	"miniflux-digest/internal/templates"
 	"miniflux-digest/internal/testutil"
 	"miniflux-digest/internal/webserver"
-
-	miniflux "miniflux.app/v2/client"
 )
 
 func openBrowser(url string) error {
@@ -113,9 +111,8 @@ func generateAndArchiveHTML(cfg *config.Config, digestIndex int, minifluxFlag bo
 	var clientService services.MinifluxClientService
 	var mockData []*models.Entry
 	if minifluxFlag {
-		realClient := miniflux.NewClient(cfg.Miniflux.Host, cfg.Miniflux.ApiToken)
 		clientService = &PreviewMinifluxClient{
-			RealClient: app.NewMinifluxClientWrapper(realClient),
+			RealClient: app.NewMinifluxClientWrapper(cfg.Miniflux.Host, cfg.Miniflux.ApiToken),
 		}
 		log.Println("main: Using Real Miniflux Client (Safe Mode)")
 	} else {

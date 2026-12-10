@@ -11,17 +11,18 @@ type PrimaryGroup struct {
 }
 
 type Entry struct {
-	ID         int64
-	Title      string
-	URL        string
-	SiteURL    string
-	Content    string
-	FeedID     int64
-	FeedTitle  string
-	GroupID    int64
-	GroupTitle string
+	ID          int64
+	Title       string
+	URL         string
+	ReaderURL   string
+	SiteURL     string
+	Content     string
+	FeedID      int64
+	FeedTitle   string
+	GroupID     int64
+	GroupTitle  string
 	CommentsURL string
-	Date       time.Time
+	Date        time.Time
 }
 
 type Feed struct {
@@ -49,9 +50,8 @@ type OverviewTemplateData struct {
 	FeedIcons     []*FeedIcon
 	EntryGroups   []*EntryGroup
 	PrimaryGroups []*PrimaryGroupDigestData
-	TotalEntries          int
-	TotalFeeds            int
-	MinifluxHost  string
+	TotalEntries  int
+	TotalFeeds    int
 	DigestHost    string
 }
 
@@ -69,14 +69,12 @@ type GroupTemplateData struct {
 	Entries       []*Entry
 	GeneratedDate time.Time
 	FeedIcons     []*FeedIcon
-	MinifluxHost  string
 }
 
 type GroupedEntriesTemplateData struct {
 	EntryGroup    *EntryGroup
 	GeneratedDate time.Time
 	FeedIcons     []*FeedIcon
-	MinifluxHost  string
 }
 
 type StoryPreview struct {
@@ -97,7 +95,6 @@ type PrimaryGroupDigestData struct {
 type GroupedDigestPageData struct {
 	PrimaryGroup  *PrimaryGroupDigestData
 	FeedIcons     []*FeedIcon
-	MinifluxHost  string
 	GeneratedDate time.Time
 	TotalEntries  int
 	TotalFeeds    int
