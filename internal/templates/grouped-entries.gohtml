@@ -24,7 +24,7 @@
 </head>
 
 <body>
-	<div class="container">
+	<main class="container">
 		<section class="header">
 			<h1 class="title">{{.PrimaryGroup.Title}}</h1>
 			<p class="subtitle">
@@ -36,7 +36,7 @@
     {{range .PrimaryGroup.SubGroups}}
     <details class="topic-section" open>
         <summary>
-            <h3 class="topic-section-title">{{.Title}} <span class="topic-section-count">({{len .Entries}})</span></h3>
+            <h2 class="topic-section-title">{{.Title}} <span class="topic-section-count">({{len .Entries}})</span></h2>
         </summary>
         {{range .Entries}}
         <section class="entry" data-entry-id="{{.ID}}">
@@ -77,7 +77,7 @@
     </details>
     {{end}}
 </section>
-	</div>
+	</main>
 
 	<script>
 		{{include "static/grouped-entries.js"}}

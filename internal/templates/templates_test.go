@@ -47,12 +47,12 @@ func TestArchiveTemplateExecution(t *testing.T) {
 	if err := ArchiveTemplate.Execute(&buf, data); err != nil {
 		t.Fatalf("Failed to execute ArchiveTemplate: %v", err)
 	}
-	_, section, ok := strings.Cut(buf.String(), `<details class="topic-section" open>`)
+	_, section, ok := strings.Cut(mainContent(t, buf.String()), `<details class="topic-section" open>`)
 	if !ok {
 		t.Fatal("archive missing an open topic section")
 	}
 	for _, want := range []string{
-		`Test SubGroup Title <span class="topic-section-count">(2)</span>`,
+		`<h2 class="topic-section-title">Test SubGroup Title <span class="topic-section-count">(2)</span></h2>`,
 		`<section class="entry" data-entry-id="1">`,
 		`<details class="entry">`,
 		`First article`,
@@ -130,7 +130,7 @@ func TestOverviewTemplateExecution(t *testing.T) {
 	if err := OverviewTemplate.Execute(&buf, data); err != nil {
 		t.Fatalf("Failed to execute OverviewTemplate: %v", err)
 	}
-	_, cards, ok := strings.Cut(buf.String(), `data-slug="category-a">`)
+	_, cards, ok := strings.Cut(mainContent(t, buf.String()), `data-slug="category-a">`)
 	if !ok {
 		t.Fatal("overview missing Category A card")
 	}
@@ -139,23 +139,30 @@ func TestOverviewTemplateExecution(t *testing.T) {
 		t.Fatal("overview missing Category B card")
 	}
 	for _, want := range []string{
-		`href="digests/category-a.html"`,
 		`<ul class="story-preview" role="list">`,
 		`<li>A &amp; &lt;B&gt;</li>`,
 		`<div class="entry-meta-tab">189 entries</div>`,
 		`<div class="entry-meta-tab">2 feeds</div>`,
 		`<div class="entry-meta-tab">21 stories</div>`,
-		`class="mark-as-read-link">Mark as read</a>`,
 	} {
 		if !strings.Contains(cardA, want) {
 			t.Errorf("Category A card missing %q", want)
 		}
 	}
-	if strings.Count(cardA, "<a ") != 2 {
-		t.Error("Category A card should only link to its digest and mark-as-read action")
-	}
-	if !strings.Contains(cardB, `href="digests/category-b.html"`) {
-		t.Error("Category B card missing its digest link")
+	for _, card := range []struct {
+		markup string
+		id     string
+		slug   string
+		title  string
+	}{
+		{cardA, "0", "category-a", "Category A"},
+		{cardB, "1", "category-b", "Category B"},
+	} {
+		heading := regexp.MustCompile(`<h3 class="entry-card-title" id="topic-` + card.id + `">\s*<a href="digests/` + card.slug + `\.html" class="entry-link">` + card.title + `</a>\s*</h3>`)
+		button := `<button type="button" class="mark-as-read-button" id="read-action-` + card.id + `" aria-labelledby="read-action-` + card.id + ` topic-` + card.id + `">Mark as read</button>`
+		if strings.Contains(card.markup, "<summary") || !heading.MatchString(card.markup) || !strings.Contains(card.markup, button) {
+			t.Errorf("%s card must have a title link and a separate button labelled with its title", card.title)
+		}
 	}
 	if !strings.Contains(cardB, `<div class="entry-meta-tab">1 feed</div>`) {
 		t.Error("Category B card missing its feed count")
@@ -163,4 +170,17 @@ func TestOverviewTemplateExecution(t *testing.T) {
 	if strings.Contains(cardB, `class="story-preview"`) || strings.Contains(cardB, `stories</div>`) {
 		t.Error("Category B card should not show a preview or story count")
 	}
+}
+
+func mainContent(t *testing.T, page string) string {
+	t.Helper()
+	landmarks := regexp.MustCompile(`<main\b[^>]*>`).FindAllStringIndex(page, -1)
+	if len(landmarks) != 1 {
+		t.Fatal("expected one main landmark")
+	}
+	content, _, ok := strings.Cut(page[landmarks[0][1]:], `</main>`)
+	if !ok {
+		t.Fatal("main landmark is not closed")
+	}
+	return content
 }

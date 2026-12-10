@@ -126,20 +126,30 @@ section.entry:focus-within {
     border-color: var(--entry-focus-border);
 }
 
-summary.entry {
+summary.entry,
+.entry-card-title {
     font-size: 1.125rem;
     font-weight: 450;
     padding: 0.5rem;
-    cursor: pointer;
-    color: var(--entry-summary-color);
-    text-decoration: none;
-    list-style: none;
-    position: relative;
     overflow: hidden;
     text-overflow: ellipsis;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
+}
+
+summary.entry {
+    color: var(--entry-summary-color);
+    list-style: none;
+    position: relative;
+}
+
+.grouped-digests > section.entry {
+    cursor: pointer;
+}
+
+.entry-card-title {
+    margin: 0;
 }
 
 .topic-section > summary {
@@ -150,6 +160,7 @@ summary.entry {
 
 .topic-section-title {
     display: inline;
+    font-size: 1.17em;
 }
 
 .topic-section-count {
@@ -262,16 +273,27 @@ section.entry.active > .entry-meta {
     padding: 2rem;
 }
 
-a.entry-link {
+a.entry-link,
+.mark-as-read-button {
     color: var(--entry-link-color);
     text-decoration: none;
 }
 
-a.entry-link:hover {
+.mark-as-read-button {
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    cursor: pointer;
+}
+
+a.entry-link:hover,
+.mark-as-read-button:hover {
     text-decoration: underline;
 }
 
-a.entry-link:focus {
+a.entry-link:focus,
+.mark-as-read-button:focus-visible {
     outline: 2px solid var(--entry-link-color);
     outline-offset: 2px;
     border-radius: 0.25rem;
