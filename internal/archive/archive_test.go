@@ -2,13 +2,17 @@ package archive
 
 import (
 	"io"
-	"miniflux-digest/internal/models"
-	"miniflux-digest/internal/templates"
-	"miniflux-digest/internal/testutil"
 	"os"
 	"path/filepath"
 	"testing"
 	"time"
+
+	"miniflux-digest/internal/models"
+	"miniflux-digest/internal/templates"
+	"miniflux-digest/internal/testutil"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestGetHTML(t *testing.T) {
@@ -180,11 +184,11 @@ func TestMakeArchiveHTML_Success(t *testing.T) {
 		GeneratedDate: time.Date(2024, time.January, 1, 0, 0, 0, 0, time.UTC),
 		PrimaryGroups: []*models.PrimaryGroupDigestData{
 			{
-				Slug: "group-1",
+				Slug:      "group-1",
 				SubGroups: []*models.EntryGroup{{Entries: []*models.Entry{{ID: 1, FeedID: 1}}}},
 			},
 			{
-				Slug: "group-2",
+				Slug:      "group-2",
 				SubGroups: []*models.EntryGroup{{Entries: []*models.Entry{{ID: 2, FeedID: 2}}}},
 			},
 		},
@@ -218,5 +222,70 @@ func TestMakeArchiveHTML_Success(t *testing.T) {
 	}
 
 	_ = overviewFile.Close()
-	_ = os.RemoveAll(filepath.Dir(overviewFile.Name())) 
+	_ = os.RemoveAll(filepath.Dir(overviewFile.Name()))
+}
+
+func TestMakeArchiveHTMLReturnsWriteErrors(t *testing.T) {
+	tests := []struct {
+		name       string
+		failedPage string
+		wantError  string
+		wantPages  []string
+	}{
+		{
+			name:       "overview write fails",
+			failedPage: "index.html",
+			wantError:  "write overview archive HTML",
+			wantPages:  []string{"index.html"},
+		},
+		{
+			name:       "topic write fails",
+			failedPage: "second.html",
+			wantError:  `write archive HTML for group "second"`,
+			wantPages:  []string{"index.html", "first.html", "second.html"},
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			template := &mockHTMLTemplate{executeFunc: func(w io.Writer, _ any) error {
+				_, err := io.WriteString(w, "<p>Digest</p>")
+				return err
+			}}
+			archive := NewArchiveService(t.TempDir(), template, template)
+			var openedFiles []*os.File
+			var attemptedPages []string
+			archive.createFile = func(path string) (*os.File, error) {
+				page := filepath.Base(path)
+				attemptedPages = append(attemptedPages, page)
+				flags := os.O_CREATE | os.O_TRUNC | os.O_RDWR
+				if page == test.failedPage {
+					flags = os.O_CREATE | os.O_RDONLY
+				}
+				file, err := os.OpenFile(path, flags, 0600)
+				if err == nil {
+					openedFiles = append(openedFiles, file)
+					t.Cleanup(func() { _ = file.Close() })
+				}
+				return file, err
+			}
+			data := &models.OverviewTemplateData{
+				DigestSlug:    "daily",
+				GeneratedDate: time.Date(2024, time.January, 1, 0, 0, 0, 0, time.UTC),
+				PrimaryGroups: []*models.PrimaryGroupDigestData{{Slug: "first"}, {Slug: "second"}, {Slug: "third"}},
+			}
+
+			overview, groups, err := archive.MakeArchiveHTML(data, false)
+			require.ErrorContains(t, err, test.wantError)
+			var pathErr *os.PathError
+			require.ErrorAs(t, err, &pathErr)
+			assert.Equal(t, "write", pathErr.Op)
+			assert.Nil(t, overview)
+			assert.Nil(t, groups)
+			assert.Equal(t, test.wantPages, attemptedPages)
+			for _, file := range openedFiles {
+				_, err := file.Stat()
+				assert.ErrorIs(t, err, os.ErrClosed, file.Name())
+			}
+		})
+	}
 }

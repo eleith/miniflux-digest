@@ -23,6 +23,7 @@ type ArchiveServiceImpl struct {
 	ArchiveBaseDir   string
 	ArchiveTemplate  HTMLTemplate
 	OverviewTemplate HTMLTemplate
+	createFile       func(string) (*os.File, error)
 }
 
 func NewArchiveService(archiveBaseDir string, archiveTemplate HTMLTemplate, overviewTemplate HTMLTemplate) *ArchiveServiceImpl {
@@ -48,9 +49,16 @@ func (s *ArchiveServiceImpl) minifyHTML(data []byte, compress bool) ([]byte, err
 	m := minify.New()
 	m.Add("text/html", &html.Minifier{
 		KeepDocumentTags: true,
-		KeepEndTags: true,
+		KeepEndTags:      true,
 	})
 	return m.Bytes("text/html", data)
+}
+
+func (s *ArchiveServiceImpl) createArchiveFile(path string) (*os.File, error) {
+	if s.createFile != nil {
+		return s.createFile(path)
+	}
+	return os.Create(path)
 }
 
 func (s *ArchiveServiceImpl) makeGroupedEntriesArchiveFile(data *models.PrimaryGroupDigestData, dateFolderPath string) (*os.File, error) {
@@ -60,8 +68,7 @@ func (s *ArchiveServiceImpl) makeGroupedEntriesArchiveFile(data *models.PrimaryG
 		return nil, err
 	}
 	filename := fmt.Sprintf("%s/%s.html", groupedFolderPath, groupSlug)
-	file, err := os.Create(filename)
-	return file, err
+	return s.createArchiveFile(filename)
 }
 
 func (s *ArchiveServiceImpl) makeOverviewArchiveFile(data *models.OverviewTemplateData) (*os.File, string, error) {
@@ -71,7 +78,7 @@ func (s *ArchiveServiceImpl) makeOverviewArchiveFile(data *models.OverviewTempla
 	err := os.MkdirAll(dateFolderPath, 0755)
 
 	if err == nil {
-		file, err := os.Create(filename)
+		file, err := s.createArchiveFile(filename)
 		return file, dateFolderPath, err
 	}
 
@@ -89,9 +96,9 @@ func (s *ArchiveServiceImpl) MakeArchiveHTML(data *models.OverviewTemplateData, 
 		log.Printf("Error generating overview HTML: %v", err)
 		return overviewFile, nil, err
 	}
-	_, err = overviewFile.Write(overviewHTML)
-	if err != nil {
-		log.Printf("Error writing overview HTML to file: %v", err)
+	if _, err := overviewFile.Write(overviewHTML); err != nil {
+		_ = overviewFile.Close()
+		return nil, nil, fmt.Errorf("write overview archive HTML: %w", err)
 	}
 
 	_, err = overviewFile.Seek(0, io.SeekStart)
@@ -145,13 +152,16 @@ func (s *ArchiveServiceImpl) MakeArchiveHTML(data *models.OverviewTemplateData, 
 			log.Printf("Error generating grouped entries HTML: %v", err)
 			return overviewFile, groupedEntryFiles, err
 		}
-		_, err = groupedEntriesFile.Write(groupedEntriesHTML)
-		if err != nil {
-			log.Printf("Error writing grouped entries HTML to file: %v", err)
+		if _, err := groupedEntriesFile.Write(groupedEntriesHTML); err != nil {
+			_ = overviewFile.Close()
+			for _, file := range groupedEntryFiles {
+				_ = file.Close()
+			}
+			return nil, nil, fmt.Errorf("write archive HTML for group %q: %w", primaryGroup.Slug, err)
 		}
 	}
 
-	return overviewFile, groupedEntryFiles, err
+	return overviewFile, groupedEntryFiles, nil
 }
 
 func (s *ArchiveServiceImpl) removeOldArchiveFiles(maxAge time.Duration) {
