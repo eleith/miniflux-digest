@@ -13,8 +13,8 @@ This tool creates digests from Miniflux RSS feed entries.
 The goal is to give you more control of when and how you consume updates and
 ongoings from the parts of the web you care about.
 
-Unread entries are fetched on a user defined schedule and delivered to the web
-and your inbox.
+Unread entries are fetched on a user-defined schedule and delivered to the web
+and, optionally, your inbox.
 
 Customize the digest view, schedule and more. Oh my.
 
@@ -23,13 +23,13 @@ Customize the digest view, schedule and more. Oh my.
 > [!NOTE]
 > many of the following features are _optional_
 
-* ⏰ Automated scheduling (ex: daily, weekly, ever third friday)
+* ⏰ Automated scheduling (ex: daily, weekly, every Friday)
 * 📚 **Multi-Digest Support:** Configure multiple digests (e.g., "Daily Tech", "Weekly Social") with unique schedules and content filters.
 * 🌞 Dark and light themes
 * 📥 Fetches all unread entries
-* 📧 Delivers personalized HTML digests via email
-* 🛜 Archives HTML digests for static web serving
-* 🤖 Summarize and group entries for faster skimming (AI view)
+* 📧 Sends plain-text emails with links and optional HTML attachments
+* 🛜 Archives and serves HTML digests
+* 🤖 Groups entries into topics and stories for faster skimming (AI view)
 * ✅ Automatically marks entries as read
 * 🧹 Manages storage by purging older digests
 * ♻️ Wash, rinse, repeat
@@ -44,7 +44,7 @@ Customize the digest view, schedule and more. Oh my.
 
 * [Docker](https://docs.docker.com/get-docker/)
 * A [Miniflux](https://miniflux.app/) API Key (Settings > API Keys > Create)
-* An email account
+* An SMTP account, if you want email digests
 
 ### Setup
 
@@ -59,31 +59,28 @@ Customize the digest view, schedule and more. Oh my.
 
 2. **Create a `docker-compose.yml` File**
 
-   Create a `docker-compose.yml` file with the following content. This example
-   uses the `latest` tag, but you can pin to a specific version like `0.0.10`.
+   Create a `docker-compose.yml` file with the following content. 
 
    ```yaml
    services:
      miniflux-digest:
-       image: ghcr.io/eleith/miniflux-digest:latest
+       image: ghcr.io/eleith/miniflux-digest:1
        container_name: miniflux-digest
        restart: unless-stopped
-       user: "1001:1001" # Optional: Set to your user/group ID
+       # user: "1001:1001" # Optional: use your user/group ID
        volumes:
          - ./config.yaml:/app/config.yaml:ro
          - ./archive:/app/web/archive
+       ports:
+         - "127.0.0.1:3000:8080"
    ```
 
 3. **Create a Configuration File**
 
    A `config.yaml` file is required for operation.
 
-   Create this file in the root of the project directory. You can start by copying the [example](config.yaml.example):
-
-   ```bash
-   cp config.yaml.example config.yaml
-   ```
-
+   Save the [example](config.yaml.example) as `config.yaml` next to the Compose
+   file and fill in your Miniflux URL and API token. 
    **📚 Documentation:**
    For a detailed reference of all available options, including how to configure multiple digests and filters, please read [docs/CONFIG.md](docs/CONFIG.md).
 
@@ -92,10 +89,12 @@ Customize the digest view, schedule and more. Oh my.
 Run the container:
 
 ```bash
-docker-compose up -d
+mkdir -p archive
+docker compose up -d
 ```
 
-The service will now pull the Docker image and start the main digest service.
+Once a digest is generated, open
+`http://localhost:3000/archive/<digest-slug>/YYYY-MM-DD/`.
 
 Now have some ☕️, 🍵, 🧋 or a tall glass of water.
 

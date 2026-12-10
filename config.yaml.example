@@ -12,13 +12,16 @@ smtp:
 
 ai:
   api_key: "YOUR_GEMINI_API_KEY"
+  # Optional: applies to every digest with view: ai.
+  model: "gemini-3.5-flash-lite"
+  # thinking_level: low  # Omit to use the model's default.
 
 digests:
   - title: "Daily Tech"
     schedule: "0 8 * * *"
     host: "https://digest.example.com"
     view: "ai"
-    mark_as_read: true
+    # mark_as_read: true  # Opt in to marking entries read after archiving.
     email:
       to: "recipient@example.com"
       from: "sender@example.com"
