@@ -1,9 +1,15 @@
 package app
 
 import (
+	"cmp"
+	"fmt"
+	"slices"
+
 	"miniflux-digest/internal/models"
 	miniflux "miniflux.app/v2/client"
 )
+
+const minifluxUnreadPageSize = 1000
 
 type MinifluxClientWrapper struct {
 	client *miniflux.Client
@@ -27,41 +33,70 @@ func (m *MinifluxClientWrapper) FeedIcon(feedID int64) (*models.FeedIcon, error)
 }
 
 func (m *MinifluxClientWrapper) GetAllUnreadEntries() ([]*models.Entry, error) {
-	minifluxEntries, err := m.client.Entries(&miniflux.Filter{Status: miniflux.EntryStatusUnread})
-	if err != nil {
-		return nil, err
+	filter := miniflux.Filter{
+		Status:    miniflux.EntryStatusUnread,
+		Order:     "id",
+		Direction: "desc",
+		Limit:     minifluxUnreadPageSize,
+		Offset:    -1, // The SDK omits offset when it is negative.
 	}
 
 	var entries []*models.Entry
-	for _, entry := range minifluxEntries.Entries {
-		var categoryID int64
-		var categoryTitle string
-		if entry.Feed != nil && entry.Feed.Category != nil {
-			categoryID = entry.Feed.Category.ID
-			categoryTitle = entry.Feed.Category.Title
+	for {
+		page, err := m.client.Entries(&filter)
+		if err != nil {
+			return nil, fmt.Errorf("fetch unread entries before entry ID %d: %w", filter.BeforeEntryID, err)
 		}
-		var feedTitle string
-		var siteURL string
-		if entry.Feed != nil {
-			feedTitle = entry.Feed.Title
-			siteURL = entry.Feed.SiteURL
+		if len(page.Entries) == 0 {
+			break
 		}
 
-		entries = append(entries, &models.Entry{
-			ID:            entry.ID,
-			Title:         entry.Title,
-			URL:           entry.URL,
-			SiteURL:       siteURL,
-			Content:       entry.Content,
-			FeedID:        entry.FeedID,
-			FeedTitle:     feedTitle,
-			GroupID:       categoryID,
-			GroupTitle:    categoryTitle,
-			CommentsURL:   entry.CommentsURL,
-			Date:          entry.Date,
-		})
+		lastSeenEntryID := filter.BeforeEntryID
+		for _, entry := range page.Entries {
+			if entry == nil {
+				return nil, fmt.Errorf("miniflux: null unread entry before entry ID %d", lastSeenEntryID)
+			}
+			if entry.ID <= 0 {
+				return nil, fmt.Errorf("miniflux: invalid unread entry ID %d", entry.ID)
+			}
+			continuesDescending := lastSeenEntryID == 0 || entry.ID < lastSeenEntryID
+			if !continuesDescending {
+				return nil, fmt.Errorf("miniflux: unread entry ID %d out of order after %d", entry.ID, lastSeenEntryID)
+			}
+			entries = append(entries, digestEntryFromMiniflux(entry))
+			lastSeenEntryID = entry.ID
+		}
+		filter.BeforeEntryID = lastSeenEntryID
 	}
+
+	slices.SortFunc(entries, func(a, b *models.Entry) int {
+		if byDate := a.Date.Compare(b.Date); byDate != 0 {
+			return byDate
+		}
+		return cmp.Compare(a.ID, b.ID)
+	})
 	return entries, nil
+}
+
+func digestEntryFromMiniflux(entry *miniflux.Entry) *models.Entry {
+	digestEntry := &models.Entry{
+		ID:          entry.ID,
+		Title:       entry.Title,
+		URL:         entry.URL,
+		Content:     entry.Content,
+		FeedID:      entry.FeedID,
+		CommentsURL: entry.CommentsURL,
+		Date:        entry.Date,
+	}
+	if entry.Feed != nil {
+		digestEntry.FeedTitle = entry.Feed.Title
+		digestEntry.SiteURL = entry.Feed.SiteURL
+		if entry.Feed.Category != nil {
+			digestEntry.GroupID = entry.Feed.Category.ID
+			digestEntry.GroupTitle = entry.Feed.Category.Title
+		}
+	}
+	return digestEntry
 }
 
 func (m *MinifluxClientWrapper) UpdateEntries(entryIDs []int64, status string) error {

@@ -4,6 +4,10 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+### Fixed
+
+- Include unread entries beyond the first 1,000 when building a digest from Miniflux.
+
 ## [1.2.0] - 2026-12-10
 
 ### Added
