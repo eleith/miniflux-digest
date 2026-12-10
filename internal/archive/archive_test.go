@@ -174,7 +174,7 @@ func TestMakeArchiveHTML_Success(t *testing.T) {
 			if len(d.FeedIcons) == 0 {
 				t.Error("expected feed icons to be present in archive template data")
 			}
-			_, err := wr.Write([]byte("grouped html"))
+			_, err := io.WriteString(wr, d.PrimaryGroup.Slug)
 			return err
 		},
 	}
@@ -199,30 +199,25 @@ func TestMakeArchiveHTML_Success(t *testing.T) {
 	}
 
 	overviewFile, groupedEntryFiles, err := archiveService.MakeArchiveHTML(data, false)
-	if err != nil {
-		t.Fatalf("MakeArchiveHTML failed: %v", err)
+	require.NoError(t, err)
+	require.NotNil(t, overviewFile)
+	t.Cleanup(func() { _ = overviewFile.Close() })
+	for _, file := range groupedEntryFiles {
+		t.Cleanup(func() { _ = file.Close() })
 	}
-	if overviewFile == nil {
-		t.Fatal("Expected overviewFile to be non-nil")
-	}
-	if len(groupedEntryFiles) != 2 {
-		t.Errorf("Expected 2 groupedEntryFiles, got %d", len(groupedEntryFiles))
-	}
+	require.Len(t, groupedEntryFiles, len(data.PrimaryGroups))
 
-	overviewContent, _ := os.ReadFile(overviewFile.Name())
-	if string(overviewContent) != "overview html" {
-		t.Errorf("Expected overview content 'overview html', got %s", string(overviewContent))
-	}
+	overviewContent, err := os.ReadFile(overviewFile.Name())
+	require.NoError(t, err)
+	assert.Equal(t, "overview html", string(overviewContent))
 
-	for _, f := range groupedEntryFiles {
-		content, _ := os.ReadFile(f.Name())
-		if string(content) != "grouped html" {
-			t.Errorf("Expected grouped content 'grouped html', got %s", string(content))
-		}
+	for i, group := range data.PrimaryGroups {
+		file := groupedEntryFiles[i]
+		assert.Equal(t, filepath.Join(filepath.Dir(overviewFile.Name()), "digests", group.Slug+".html"), file.Name())
+		content, err := os.ReadFile(file.Name())
+		require.NoError(t, err)
+		assert.Equal(t, group.Slug, string(content))
 	}
-
-	_ = overviewFile.Close()
-	_ = os.RemoveAll(filepath.Dir(overviewFile.Name()))
 }
 
 func TestMakeArchiveHTMLReturnsWriteErrors(t *testing.T) {

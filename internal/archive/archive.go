@@ -109,45 +109,14 @@ func (s *ArchiveServiceImpl) MakeArchiveHTML(data *models.OverviewTemplateData, 
 
 	var groupedEntryFiles []*os.File
 
-	feedIconsMap := make(map[int64]*models.FeedIcon)
-	for _, icon := range data.FeedIcons {
-		feedIconsMap[icon.FeedID] = icon
-	}
-
-	for _, primaryGroup := range data.PrimaryGroups {
-		totalEntriesInPrimaryGroup := 0
-		for _, subGroup := range primaryGroup.SubGroups {
-			totalEntriesInPrimaryGroup += len(subGroup.Entries)
-		}
-
-		groupIconsMap := make(map[int64]*models.FeedIcon)
-		for _, subGroup := range primaryGroup.SubGroups {
-			for _, entry := range subGroup.Entries {
-				if icon, ok := feedIconsMap[entry.FeedID]; ok {
-					groupIconsMap[entry.FeedID] = icon
-				}
-			}
-		}
-
-		var groupIconsSlice []*models.FeedIcon
-		for _, icon := range groupIconsMap {
-			groupIconsSlice = append(groupIconsSlice, icon)
-		}
-
-		groupedPageData := &models.GroupedDigestPageData{
-			PrimaryGroup:  primaryGroup,
-			FeedIcons:     groupIconsSlice,
-			GeneratedDate: data.GeneratedDate,
-			TotalEntries:  totalEntriesInPrimaryGroup,
-			DigestHost:    data.DigestHost,
-		}
-		groupedEntriesFile, err := s.makeGroupedEntriesArchiveFile(primaryGroup, dateFolderPath)
+	for _, page := range data.GroupedPages() {
+		groupedEntriesFile, err := s.makeGroupedEntriesArchiveFile(page.PrimaryGroup, dateFolderPath)
 		if err != nil {
 			log.Printf("Error creating grouped entries HTML file: %v", err)
 			return nil, nil, err
 		}
 		groupedEntryFiles = append(groupedEntryFiles, groupedEntriesFile)
-		groupedEntriesHTML, err := s.getHTML(s.ArchiveTemplate, groupedPageData, compress)
+		groupedEntriesHTML, err := s.getHTML(s.ArchiveTemplate, &page, compress)
 		if err != nil {
 			log.Printf("Error generating grouped entries HTML: %v", err)
 			return overviewFile, groupedEntryFiles, err
@@ -157,7 +126,7 @@ func (s *ArchiveServiceImpl) MakeArchiveHTML(data *models.OverviewTemplateData, 
 			for _, file := range groupedEntryFiles {
 				_ = file.Close()
 			}
-			return nil, nil, fmt.Errorf("write archive HTML for group %q: %w", primaryGroup.Slug, err)
+			return nil, nil, fmt.Errorf("write archive HTML for group %q: %w", page.PrimaryGroup.Slug, err)
 		}
 	}
 

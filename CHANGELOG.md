@@ -4,6 +4,10 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+### Changed
+
+- Prepare topic-page data separately from archive file writes so previews can reuse it.
+
 ### Fixed
 
 - Include unread entries beyond the first 1,000 when building a digest from Miniflux.
