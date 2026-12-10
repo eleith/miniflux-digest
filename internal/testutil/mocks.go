@@ -1,46 +1,39 @@
 package testutil
 
 import (
-	"miniflux-digest/internal/app/services"
-	"miniflux-digest/internal/config"
-	"miniflux-digest/internal/models"
 	"os"
 	"time"
 
-	miniflux "miniflux.app/v2/client"
+	"miniflux-digest/internal/app/services"
+	"miniflux-digest/internal/config"
+	"miniflux-digest/internal/models"
 )
 
+var _ services.MinifluxClientService = (*MockMinifluxClient)(nil)
+
 type MockMinifluxClient struct {
-	services.MinifluxClientService
-
-
-	FeedIconFunc func(feedID int64) (*miniflux.FeedIcon, error)
-
-	GetAllUnreadEntriesFunc func() (*miniflux.Entries, error)
-	UpdateEntriesFunc func(entryIDs []int64, status string) error
+	FeedIconFunc            func(feedID int64) (*models.FeedIcon, error)
+	GetAllUnreadEntriesFunc func() ([]*models.Entry, error)
+	MarkEntriesReadFunc     func(entryIDs []int64) error
 }
 
-
-
-func (m *MockMinifluxClient) FeedIcon(feedID int64) (*miniflux.FeedIcon, error) {
+func (m *MockMinifluxClient) FeedIcon(feedID int64) (*models.FeedIcon, error) {
 	if m.FeedIconFunc != nil {
 		return m.FeedIconFunc(feedID)
 	}
 	return nil, nil
 }
 
-
-
-func (m *MockMinifluxClient) GetAllUnreadEntries() (*miniflux.Entries, error) {
+func (m *MockMinifluxClient) GetAllUnreadEntries() ([]*models.Entry, error) {
 	if m.GetAllUnreadEntriesFunc != nil {
 		return m.GetAllUnreadEntriesFunc()
 	}
-	return &miniflux.Entries{}, nil
+	return nil, nil
 }
 
-func (m *MockMinifluxClient) UpdateEntries(entryIDs []int64, status string) error {
-	if m.UpdateEntriesFunc != nil {
-		return m.UpdateEntriesFunc(entryIDs, status)
+func (m *MockMinifluxClient) MarkEntriesRead(entryIDs []int64) error {
+	if m.MarkEntriesReadFunc != nil {
+		return m.MarkEntriesReadFunc(entryIDs)
 	}
 	return nil
 }

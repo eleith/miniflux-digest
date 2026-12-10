@@ -33,7 +33,7 @@ func (m *mockMinifluxClientService) FeedIcon(feedID int64) (*models.FeedIcon, er
 func (m *mockMinifluxClientService) GetAllUnreadEntries() ([]*models.Entry, error) {
 	return nil, nil
 }
-func (m *mockMinifluxClientService) UpdateEntries(entryIDs []int64, status string) error {
+func (m *mockMinifluxClientService) MarkEntriesRead(entryIDs []int64) error {
 	return nil
 }
 

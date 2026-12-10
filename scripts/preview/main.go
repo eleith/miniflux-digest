@@ -79,8 +79,8 @@ func (c *PreviewMinifluxClient) FeedIcon(feedID int64) (*models.FeedIcon, error)
 	}
 }
 
-func (c *PreviewMinifluxClient) UpdateEntries(entryIDs []int64, status string) error {
-	log.Println("Preview: Skipping UpdateEntries (safety mechanism active)")
+func (c *PreviewMinifluxClient) MarkEntriesRead(_ []int64) error {
+	log.Println("Preview: Skipping marking entries as read")
 	return nil
 }
 

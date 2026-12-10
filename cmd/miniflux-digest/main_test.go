@@ -248,7 +248,7 @@ func (m *mockMinifluxClient) FeedIcon(feedID int64) (*models.FeedIcon, error) { 
 func (m *mockMinifluxClient) GetAllUnreadEntries() ([]*models.Entry, error) {
 	return m.getAllUnreadEntriesFunc()
 }
-func (m *mockMinifluxClient) UpdateEntries(entryIDs []int64, status string) error { return nil }
+func (m *mockMinifluxClient) MarkEntriesRead(entryIDs []int64) error { return nil }
 
 type mockEmailService struct {
 	sendCalled bool

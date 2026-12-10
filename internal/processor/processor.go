@@ -7,8 +7,6 @@ import (
 	"miniflux-digest/internal/app"
 	"miniflux-digest/internal/manager"
 	"miniflux-digest/internal/models"
-
-	miniflux "miniflux.app/v2/client"
 )
 
 func ProcessDigest(application *app.App, digestIndex int) (*os.File, []*os.File, *models.OverviewTemplateData, error) {
@@ -69,16 +67,12 @@ func ProcessDigest(application *app.App, digestIndex int) (*os.File, []*os.File,
 	}
 
 	if digestConfig.MarkAsRead {
-		var entryIDs []int64
-		for _, entry := range digestEntries {
-			entryIDs = append(entryIDs, entry.ID)
+		entryIDs := make([]int64, len(digestEntries))
+		for i, entry := range digestEntries {
+			entryIDs[i] = entry.ID
 		}
-
-		if len(entryIDs) > 0 {
-			err := application.MinifluxClientService.UpdateEntries(entryIDs, miniflux.EntryStatusRead)
-			if err != nil {
-				log.Printf("Error marking entries as read: %v", err)
-			}
+		if err := application.MinifluxClientService.MarkEntriesRead(entryIDs); err != nil {
+			log.Printf("Error marking entries as read: %v", err)
 		}
 	}
 

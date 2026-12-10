@@ -1,7 +1,7 @@
 package processor
 
 import (
-	"log"
+	"errors"
 	"os"
 	"testing"
 	"time"
@@ -9,25 +9,11 @@ import (
 	"miniflux-digest/internal/app"
 	"miniflux-digest/internal/config"
 	"miniflux-digest/internal/models"
+	"miniflux-digest/internal/testutil"
 
-	miniflux "miniflux.app/v2/client"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
-
-type mockMinifluxClientService struct {
-	getAllUnreadEntriesFunc func() ([]*models.Entry, error)
-	feedIconFunc            func(feedID int64) (*models.FeedIcon, error)
-	updateEntriesFunc       func(entryIDs []int64, status string) error
-}
-
-func (m *mockMinifluxClientService) FeedIcon(feedID int64) (*models.FeedIcon, error) {
-	return m.feedIconFunc(feedID)
-}
-func (m *mockMinifluxClientService) GetAllUnreadEntries() ([]*models.Entry, error) {
-	return m.getAllUnreadEntriesFunc()
-}
-func (m *mockMinifluxClientService) UpdateEntries(entryIDs []int64, status string) error {
-	return m.updateEntriesFunc(entryIDs, status)
-}
 
 type mockDigestService struct {
 	buildDigestDataFunc func(entries []*models.Entry, icons map[int64]*models.FeedIcon, view string, minifluxHost string, digestHost string, categories []config.ConfigCategory, digestTitle string) *models.OverviewTemplateData
@@ -39,155 +25,103 @@ func (m *mockDigestService) BuildDigestData(entries []*models.Entry, icons map[i
 
 type mockArchiveService struct {
 	makeArchiveHTMLFunc func(data *models.OverviewTemplateData, compress bool) (*os.File, []*os.File, error)
-	cleanArchiveFunc    func(maxAge time.Duration)
 }
 
 func (m *mockArchiveService) MakeArchiveHTML(data *models.OverviewTemplateData, compress bool) (*os.File, []*os.File, error) {
 	return m.makeArchiveHTMLFunc(data, compress)
 }
-func (m *mockArchiveService) CleanArchive(maxAge time.Duration) {
-	m.cleanArchiveFunc(maxAge)
-}
 
-func TestProcessDigest_Success(t *testing.T) {
-	log.SetOutput(os.Stdout)
-	defer log.SetOutput(os.Stderr)
+func (m *mockArchiveService) CleanArchive(time.Duration) {}
 
-	expectedEntries := []*models.Entry{
-		{ID: 1, FeedID: 101, Title: "Entry 1"},
-		{ID: 2, FeedID: 102, Title: "Entry 2"},
+func TestProcessDigestMarkEntriesRead(t *testing.T) {
+	archiveErr := errors.New("archive unavailable")
+	tests := []struct {
+		name        string
+		markAsRead  bool
+		empty       bool
+		archiveErr  error
+		markReadErr error
+		wantEvents  []string
+	}{
+		{name: "only owned entries after successful archive", markAsRead: true, wantEvents: []string{"archive", "mark read"}},
+		{name: "archive error", markAsRead: true, archiveErr: archiveErr, wantEvents: []string{"archive"}},
+		{name: "marking disabled", wantEvents: []string{"archive"}},
+		{name: "empty digest", markAsRead: true, empty: true},
+		{name: "mark read error does not fail digest", markAsRead: true, markReadErr: errors.New("write unavailable"), wantEvents: []string{"archive", "mark read"}},
 	}
-	expectedIcons := map[int64]*models.FeedIcon{
-		101: {FeedID: 101, Data: "icon1"},
-		102: {FeedID: 102, Data: "icon2"},
-	}
-	expectedOverviewData := &models.OverviewTemplateData{}
-
-	mockMinifluxClient := &mockMinifluxClientService{
-		getAllUnreadEntriesFunc: func() ([]*models.Entry, error) {
-			return expectedEntries, nil
-		},
-		feedIconFunc: func(feedID int64) (*models.FeedIcon, error) {
-			return expectedIcons[feedID], nil
-		},
-		updateEntriesFunc: func(entryIDs []int64, status string) error {
-			if status != miniflux.EntryStatusRead {
-				t.Errorf("Expected status %s, got %s", miniflux.EntryStatusRead, status)
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			entries := []*models.Entry{{ID: 3, FeedID: 103, FeedTitle: "Earlier digest"}}
+			if !test.empty {
+				entries = append(entries, &models.Entry{ID: 1, FeedID: 101}, &models.Entry{ID: 2, FeedID: 102})
 			}
-			return nil
-		},
-	}
-	mockDigestService := &mockDigestService{
-		buildDigestDataFunc: func(entries []*models.Entry, icons map[int64]*models.FeedIcon, view string, minifluxHost string, digestHost string, categories []config.ConfigCategory, digestTitle string) *models.OverviewTemplateData {
-			return expectedOverviewData
-		},
-	}
-	mockArchiveService := &mockArchiveService{
-		makeArchiveHTMLFunc: func(data *models.OverviewTemplateData, compress bool) (*os.File, []*os.File, error) {
-			overviewFile, _ := os.CreateTemp("", "overview-*.html")
-			groupedFile1, _ := os.CreateTemp("", "grouped-*.html")
-			return overviewFile, []*os.File{groupedFile1}, nil
-		},
-	}
 
-	mockApp := app.NewApp(
-		app.WithConfig(&config.Config{
-			Digests: []config.ConfigDigest{
-				{
-					MarkAsRead: true,
-					Compress:   func() *bool { b := true; return &b }(),
-					View:       "category",
+			var events []string
+			var archivedOverview *os.File
+			var archivedGroups []*os.File
+			overviewData := &models.OverviewTemplateData{}
+			client := &testutil.MockMinifluxClient{
+				GetAllUnreadEntriesFunc: func() ([]*models.Entry, error) { return entries, nil },
+				FeedIconFunc: func(feedID int64) (*models.FeedIcon, error) {
+					return &models.FeedIcon{FeedID: feedID}, nil
 				},
-			},
-			Miniflux: config.ConfigMiniflux{Host: "http://miniflux.test"},
-		}),
-		app.WithMinifluxClientService(mockMinifluxClient),
-		app.WithDigestService(mockDigestService),
-		app.WithArchiveService(mockArchiveService),
-	)
-
-	overviewFile, groupedEntryFiles, data, err := ProcessDigest(mockApp, 0)
-
-	if err != nil {
-		t.Fatalf("ProcessDigest returned an unexpected error: %v", err)
-	}
-	if overviewFile == nil {
-		t.Error("Overview file should not be nil")
-	}
-	if len(groupedEntryFiles) == 0 {
-		t.Error("Grouped entry files should not be empty")
-	}
-	if data != expectedOverviewData {
-		t.Errorf("Expected overview data %v, got %v", expectedOverviewData, data)
-	}
-
-	_ = overviewFile.Close()
-	_ = os.Remove(overviewFile.Name())
-	for _, f := range groupedEntryFiles {
-		_ = f.Close()
-		_ = os.Remove(f.Name())
-	}
-}
-
-func TestProcessDigest_Empty(t *testing.T) {
-	log.SetOutput(os.Stdout)
-	defer log.SetOutput(os.Stderr)
-
-	mockMinifluxClient := &mockMinifluxClientService{
-		getAllUnreadEntriesFunc: func() ([]*models.Entry, error) {
-			return []*models.Entry{}, nil // Return empty list
-		},
-		feedIconFunc: func(feedID int64) (*models.FeedIcon, error) {
-			return nil, nil
-		},
-		updateEntriesFunc: func(entryIDs []int64, status string) error {
-			return nil
-		},
-	}
-
-	mockDigestService := &mockDigestService{
-		buildDigestDataFunc: func(entries []*models.Entry, icons map[int64]*models.FeedIcon, view string, minifluxHost string, digestHost string, categories []config.ConfigCategory, digestTitle string) *models.OverviewTemplateData {
-			return &models.OverviewTemplateData{Entries: entries}
-		},
-	}
-
-	mockArchiveService := &mockArchiveService{
-		makeArchiveHTMLFunc: func(data *models.OverviewTemplateData, compress bool) (*os.File, []*os.File, error) {
-			t.Fatal("MakeArchiveHTML should not be called for empty digest")
-			return nil, nil, nil
-		},
-	}
-
-	mockApp := app.NewApp(
-		app.WithConfig(&config.Config{
-			Digests: []config.ConfigDigest{
-				{
-					MarkAsRead: true,
-					Compress:   func() *bool { b := true; return &b }(),
-					View:       "category",
+				MarkEntriesReadFunc: func(entryIDs []int64) error {
+					events = append(events, "mark read")
+					assert.Equal(t, []int64{1, 2}, entryIDs)
+					return test.markReadErr
 				},
-			},
-			Miniflux: config.ConfigMiniflux{Host: "http://miniflux.test"},
-		}),
-		app.WithMinifluxClientService(mockMinifluxClient),
-		app.WithDigestService(mockDigestService),
-		app.WithArchiveService(mockArchiveService),
-	)
+			}
+			archive := &mockArchiveService{
+				makeArchiveHTMLFunc: func(*models.OverviewTemplateData, bool) (*os.File, []*os.File, error) {
+					events = append(events, "archive")
+					if test.archiveErr != nil {
+						return nil, nil, test.archiveErr
+					}
+					archiveDir := t.TempDir()
+					overview, err := os.CreateTemp(archiveDir, "overview-*.html")
+					require.NoError(t, err)
+					t.Cleanup(func() { _ = overview.Close() })
+					group, err := os.CreateTemp(archiveDir, "group-*.html")
+					require.NoError(t, err)
+					t.Cleanup(func() { _ = group.Close() })
+					archivedOverview, archivedGroups = overview, []*os.File{group}
+					return archivedOverview, archivedGroups, nil
+				},
+			}
+			digest := &mockDigestService{
+				buildDigestDataFunc: func(entries []*models.Entry, _ map[int64]*models.FeedIcon, _, _, _ string, _ []config.ConfigCategory, _ string) *models.OverviewTemplateData {
+					overviewData.Entries = entries
+					return overviewData
+				},
+			}
+			compress := true
+			application := app.NewApp(
+				app.WithConfig(&config.Config{Digests: []config.ConfigDigest{
+					{Filters: config.ConfigFilters{FeedTitles: []string{"Earlier digest"}}},
+					{MarkAsRead: test.markAsRead, Compress: &compress, View: "category"},
+				}}),
+				app.WithMinifluxClientService(client),
+				app.WithArchiveService(archive),
+				app.WithDigestService(digest),
+			)
 
-	overviewFile, groupedEntryFiles, data, err := ProcessDigest(mockApp, 0)
+			overview, groups, data, err := ProcessDigest(application, 1)
 
-	if err != nil {
-		t.Fatalf("ProcessDigest returned an unexpected error: %v", err)
-	}
-	if overviewFile != nil {
-		t.Error("Overview file should be nil for empty digest")
-	}
-	if groupedEntryFiles != nil {
-		t.Error("Grouped entry files should be nil for empty digest")
-	}
-	if data == nil {
-		t.Error("Data should not be nil")
-	} else if len(data.Entries) != 0 {
-		t.Errorf("Expected 0 entries, got %d", len(data.Entries))
+			assert.Equal(t, test.wantEvents, events)
+			if test.archiveErr != nil {
+				require.ErrorIs(t, err, test.archiveErr)
+				return
+			}
+			require.NoError(t, err)
+			assert.Same(t, overviewData, data)
+			if test.empty {
+				assert.Empty(t, overviewData.Entries)
+				assert.Nil(t, overview)
+				assert.Nil(t, groups)
+			} else {
+				assert.Same(t, archivedOverview, overview)
+				assert.Equal(t, archivedGroups, groups)
+			}
+		})
 	}
 }
