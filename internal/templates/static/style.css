@@ -302,6 +302,16 @@ a.entry-link:hover,
     text-decoration: underline;
 }
 
+@media (hover: hover) and (pointer: fine) {
+    .grouped-digests > section.entry:hover:not(:has(:where(.mark-as-read-button:hover))) .entry-card-title .entry-link,
+    details.entry > summary.entry:hover,
+    .topic-section > summary:hover .topic-section-title {
+        text-decoration: underline;
+        text-decoration-thickness: 2px;
+        text-underline-offset: 0.15em;
+    }
+}
+
 a.entry-link:focus,
 .mark-as-read-button:focus-visible {
     outline: 2px solid var(--entry-link-color);
