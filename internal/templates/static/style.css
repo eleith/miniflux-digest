@@ -3,23 +3,23 @@
     --text-color: #374151;
     --container-background: #ffffff;
     --header-title-color: #1f2937;
-    --header-date-color: #6b7280;
+    --header-date-color: #414a59;
     --group-title-color: #6b7280;
     --entry-background: #f9fafb;
     --entry-border-color: #e5e7eb;
     --entry-focus-shadow: rgba(59, 130, 246, 0.5);
     --entry-focus-border: #3b82f6;
-    --entry-summary-color: #1d4ed8;
+    --entry-summary-color: #1e40af;
     --entry-open-background: #e0f2fe;
     --entry-open-border: #bfdbfe;
     --entry-active-shadow: rgba(234, 88, 12, 0.7);
     --entry-active-border: #ea580c;
     --entry-active-background: #fff7ed;
-    --entry-meta-text-color: #6b7280;
+    --entry-meta-text-color: #414a59;
     --entry-meta-border-color: #e5e7eb;
-    --entry-content-text-color: #4b5563;
-    --entry-link-color: #3b82f6;
-    --entry-link-focus-background: rgba(59, 130, 246, 0.1);
+    --entry-content-text-color: #414a59;
+    --entry-link-color: #1e40af;
+    --entry-link-focus-background: rgba(191, 219, 254, 0.15);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -28,24 +28,24 @@
         --text-color: #d1d5db;
         --container-background: #111827;
         --header-title-color: #f9fafb;
-        --header-date-color: #9ca3af;
+        --header-date-color: #d8dee9;
         --group-title-color: #9ca3af;
         --entry-background: #374151;
         --entry-border-color: #4b5563;
         --entry-focus-shadow: rgba(96, 165, 250, 0.5);
         --entry-focus-border: #60a5fa;
-        --entry-summary-color: #93c5fd;
+        --entry-summary-color: #bfdbfe;
         --entry-open-background: #374151;
         --entry-open-border: #4b5563;
         --entry-active-shadow: rgba(251, 146, 60, 0.7);
         --entry-active-border: #fb923c;
         --entry-active-background: #4a2c13;
-        --entry-meta-text-color: #9ca3af;
+        --entry-meta-text-color: #d8dee9;
         --entry-meta-border-color: #4b5563;
-        --entry-content-text-color: #d1d5db;
-        --entry-link-color: #60a5fa;
-        --entry-visited-link-color: #3b82f6;
-        --entry-link-focus-background: rgba(96, 165, 250, 0.1);
+        --entry-content-text-color: #e5e7eb;
+        --entry-link-color: #bfdbfe;
+        --entry-visited-link-color: #dbeafe;
+        --entry-link-focus-background: rgba(30, 58, 138, 0.2);
     }
 }
 
@@ -54,7 +54,7 @@ a {
 }
 
 a:visited {
-    color: var(--entry-visited-link-color);
+    color: var(--entry-visited-link-color, var(--entry-link-color));
 }
 
 body {
@@ -92,11 +92,6 @@ section.header h1.title {
 }
 
 .subtitle a {
-    color: var(--entry-link-color);
-    text-decoration: none;
-}
-
-.subtitle a:hover {
     text-decoration: underline;
 }
 
@@ -175,8 +170,9 @@ details.entry[open] > summary.entry {
     text-overflow: initial;
 }
 
-summary.entry:focus {
-    outline: none;
+summary.entry:focus-visible {
+    outline: 2px solid var(--entry-focus-border);
+    outline-offset: -2px;
 }
 
 section.entry:has(details[open]) {
@@ -191,12 +187,26 @@ section.entry.active {
 }
 
 section.entry.viewed:not(.active) {
-    filter: grayscale(100%);
-    opacity: 0.75;
+    --entry-link-color: var(--entry-meta-text-color);
+    --entry-visited-link-color: var(--entry-meta-text-color);
+    --entry-summary-color: var(--entry-meta-text-color);
+}
+
+section.entry.viewed:not(.active) .entry-card-title .entry-link,
+.entry-meta :is(.entry-link, .mark-as-read-button) {
+    text-decoration: underline;
+}
+
+.entry-viewed-label {
+    display: none;
+    margin-inline-start: 0.5rem;
+}
+
+section.entry.viewed:not(.active) .entry-viewed-label {
+    display: inline;
 }
 
 .entry-meta {
-    filter: grayscale(100%);
     font-size: 0.875rem;
     color: var(--entry-meta-text-color);
     display: flex;
@@ -207,8 +217,8 @@ section.entry.viewed:not(.active) {
     border-top: 1px solid var(--entry-meta-border-color);
 }
 
-section.entry.active > .entry-meta {
-    filter: none;
+section.entry:not(.active) .feed-icon {
+    filter: grayscale(100%);
 }
 
 .entry-meta-tab {

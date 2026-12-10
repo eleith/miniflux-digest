@@ -50,11 +50,12 @@
             </details>
             <div class="entry-meta">
                 <div class="entry-meta-tab entry-meta-tab-feed">
-                    <div class="feed-icon-{{.FeedID}}"></div>
+                    <div class="feed-icon feed-icon-{{.FeedID}}"></div>
                     <div class="entry-meta-tab-feed-title">{{.FeedTitle}}</div>
                 </div>
-                <div class="entry-meta-tab" style="margin-left: auto;">{{.Date.Format
-                    "Jan 2"}}</div>
+                <div class="entry-meta-tab" style="margin-left: auto;">
+                    {{.Date.Format "Jan 2"}}<span class="entry-viewed-label">Viewed</span>
+                </div>
                 <div class="entry-meta-tab">
                     <a href="{{.URL}}" target="_blank" rel="noopener noreferrer" class="entry-link"
                         data-link-external>permalink</a>

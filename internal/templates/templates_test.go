@@ -56,6 +56,7 @@ func TestArchiveTemplateExecution(t *testing.T) {
 		`<section class="entry" data-entry-id="1">`,
 		`<details class="entry">`,
 		`First article`,
+		`<span class="entry-viewed-label">Viewed</span>`,
 	} {
 		if !strings.Contains(section, want) {
 			t.Errorf("topic section missing %q", want)

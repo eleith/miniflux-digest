@@ -9,6 +9,7 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 - Include unread entries beyond the first 1,000 when building a digest from Miniflux.
 - Skip email and leave entries unread if writing the digest archive fails.
 - Make digest pages easier to navigate with a keyboard or screen reader.
+- Improve text contrast in both color schemes without fading viewed cards.
 
 ## [1.2.0] - 2026-12-10
 
