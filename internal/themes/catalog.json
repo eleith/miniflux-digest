@@ -1,0 +1,626 @@
+[
+  {
+    "id": "clay-amber",
+    "light": {
+      "page": "#f3ddd6", "card": "#fff0ea", "open": "#fbebdb", "active": "#e7d9ea", "focus_fill": "#f8e8d3",
+      "text": "#3e221b", "muted": "#502e24", "link": "#503e0c", "visited": "#404215",
+      "border": "#dfbdb2", "focus": "#907018", "selected": "#3920d9"
+    },
+    "dark": {
+      "page": "#291914", "card": "#3d251f", "open": "#412a1c", "active": "#36212d", "focus_fill": "#422c1b",
+      "text": "#fff0e9", "muted": "#efd9cf", "link": "#f4e3b4", "visited": "#edeec9",
+      "border": "#614338", "focus": "#deb43f", "selected": "#8171ea"
+    }
+  },
+  {
+    "id": "clay-ember",
+    "light": {
+      "page": "#f3ddd6", "card": "#fff0ea", "open": "#fbe3db", "active": "#e5eeea", "focus_fill": "#f8dbd3",
+      "text": "#3e221b", "muted": "#502e24", "link": "#7c2613", "visited": "#5d3c1d",
+      "border": "#dfbdb2", "focus": "#d14323", "selected": "#148385"
+    },
+    "dark": {
+      "page": "#291914", "card": "#3d251f", "open": "#41241c", "active": "#33322d", "focus_fill": "#42231b",
+      "text": "#fff0e9", "muted": "#efd9cf", "link": "#f4bfb4", "visited": "#eedbc9",
+      "border": "#614338", "focus": "#de5c3f", "selected": "#40e0e2"
+    }
+  },
+  {
+    "id": "clay-fern",
+    "light": {
+      "page": "#f3ddd6", "card": "#fff0ea", "open": "#edefdd", "active": "#fae3d4", "focus_fill": "#e2edd5",
+      "text": "#3e221b", "muted": "#502e24", "link": "#0c5013", "visited": "#184e2e",
+      "border": "#dfbdb2", "focus": "#178722", "selected": "#b1611b"
+    },
+    "dark": {
+      "page": "#291914", "card": "#3d251f", "open": "#352e1e", "active": "#45291c", "focus_fill": "#31301d",
+      "text": "#fff0e9", "muted": "#efd9cf", "link": "#b4f4ba", "visited": "#c9eed8",
+      "border": "#614338", "focus": "#3fde4f", "selected": "#e28c40"
+    }
+  },
+  {
+    "id": "clay-glacier",
+    "light": {
+      "page": "#f3ddd6", "card": "#fff0ea", "open": "#edeaea", "active": "#fad9d9", "focus_fill": "#e2e6e9",
+      "text": "#3e221b", "muted": "#502e24", "link": "#0f4966", "visited": "#264478",
+      "border": "#dfbdb2", "focus": "#1e7eae", "selected": "#d9204c"
+    },
+    "dark": {
+      "page": "#291914", "card": "#3d251f", "open": "#352a29", "active": "#452120", "focus_fill": "#312b2c",
+      "text": "#fff0e9", "muted": "#efd9cf", "link": "#b4def4", "visited": "#c9d6ee",
+      "border": "#614338", "focus": "#3fa9de", "selected": "#e24066"
+    }
+  },
+  {
+    "id": "clay-indigo",
+    "light": {
+      "page": "#f3ddd6", "card": "#fff0ea", "open": "#ede2ea", "active": "#fae6d4", "focus_fill": "#e2dae9",
+      "text": "#3e221b", "muted": "#502e24", "link": "#1928a9", "visited": "#3d2b88",
+      "border": "#dfbdb2", "focus": "#2335d1", "selected": "#9b6b17"
+    },
+    "dark": {
+      "page": "#291914", "card": "#3d251f", "open": "#352329", "active": "#452c1c", "focus_fill": "#31212c",
+      "text": "#fff0e9", "muted": "#efd9cf", "link": "#bcc2f5", "visited": "#d0c9ee",
+      "border": "#614338", "focus": "#6f7be7", "selected": "#e2a740"
+    }
+  },
+  {
+    "id": "clay-plum",
+    "light": {
+      "page": "#f3ddd6", "card": "#fff0ea", "open": "#f7e0ea", "active": "#f9eed4", "focus_fill": "#f2d7e9",
+      "text": "#3e221b", "muted": "#502e24", "link": "#6a158e", "visited": "#6d226d",
+      "border": "#dfbdb2", "focus": "#9d23d1", "selected": "#737812"
+    },
+    "dark": {
+      "page": "#291914", "card": "#3d251f", "open": "#3e2129", "active": "#44321c", "focus_fill": "#3d202c",
+      "text": "#fff0e9", "muted": "#efd9cf", "link": "#e4bcf5", "visited": "#eec9ee",
+      "border": "#614338", "focus": "#bd62e4", "selected": "#dae240"
+    }
+  },
+  {
+    "id": "clay-rose",
+    "light": {
+      "page": "#f3ddd6", "card": "#fff0ea", "open": "#fbe0e3", "active": "#e5eee1", "focus_fill": "#f8d7de",
+      "text": "#3e221b", "muted": "#502e24", "link": "#81134a", "visited": "#782636",
+      "border": "#dfbdb2", "focus": "#d1237a", "selected": "#148558"
+    },
+    "dark": {
+      "page": "#291914", "card": "#3d251f", "open": "#412123", "active": "#333227", "focus_fill": "#422024",
+      "text": "#fff0e9", "muted": "#efd9cf", "link": "#f4b4d4", "visited": "#eec9d0",
+      "border": "#614338", "focus": "#e14c96", "selected": "#40e2a2"
+    }
+  },
+  {
+    "id": "clay-teal",
+    "light": {
+      "page": "#f3ddd6", "card": "#fff0ea", "open": "#edefe8", "active": "#fae0d4", "focus_fill": "#e2ede7",
+      "text": "#3e221b", "muted": "#502e24", "link": "#0b4b44", "visited": "#1b4b55",
+      "border": "#dfbdb2", "focus": "#168376", "selected": "#c3521d"
+    },
+    "dark": {
+      "page": "#291914", "card": "#3d251f", "open": "#352e27", "active": "#45261c", "focus_fill": "#31302a",
+      "text": "#fff0e9", "muted": "#efd9cf", "link": "#b4f4ec", "visited": "#c9e7ee",
+      "border": "#614338", "focus": "#3fdecc", "selected": "#e27440"
+    }
+  },
+  {
+    "id": "dusk-amber",
+    "light": {
+      "page": "#f3eff9", "card": "#fcf9ff", "open": "#f9f3ed", "active": "#e5e0fa", "focus_fill": "#f6eee2",
+      "text": "#30233a", "muted": "#4b3c55", "link": "#54410d", "visited": "#444616",
+      "border": "#e3dbed", "focus": "#947319", "selected": "#3920d9"
+    },
+    "dark": {
+      "page": "#211a2a", "card": "#332740", "open": "#392c38", "active": "#2e2247", "focus_fill": "#3b2d33",
+      "text": "#f8effe", "muted": "#e4d8ec", "link": "#f4e3b4", "visited": "#edeec9",
+      "border": "#534761", "focus": "#deb43f", "selected": "#8171ea"
+    }
+  },
+  {
+    "id": "dusk-ember",
+    "light": {
+      "page": "#f3eff9", "card": "#fcf9ff", "open": "#f9eaed", "active": "#e2f5fa", "focus_fill": "#f6e2e2",
+      "text": "#30233a", "muted": "#4b3c55", "link": "#812713", "visited": "#613f1f",
+      "border": "#e3dbed", "focus": "#d14323", "selected": "#15888a"
+    },
+    "dark": {
+      "page": "#211a2a", "card": "#332740", "open": "#392538", "active": "#2c3347", "focus_fill": "#3b2433",
+      "text": "#f8effe", "muted": "#e4d8ec", "link": "#f4bfb4", "visited": "#eedbc9",
+      "border": "#534761", "focus": "#de5c3f", "selected": "#40e0e2"
+    }
+  },
+  {
+    "id": "dusk-fern",
+    "light": {
+      "page": "#f3eff9", "card": "#fcf9ff", "open": "#eaf6ee", "active": "#f7eae5", "focus_fill": "#e0f4e4",
+      "text": "#30233a", "muted": "#4b3c55", "link": "#0d5414", "visited": "#1b5532",
+      "border": "#e3dbed", "focus": "#189024", "selected": "#bf681d"
+    },
+    "dark": {
+      "page": "#211a2a", "card": "#332740", "open": "#2d2f39", "active": "#3d2a36", "focus_fill": "#2a3235",
+      "text": "#f8effe", "muted": "#e4d8ec", "link": "#b4f4ba", "visited": "#c9eed8",
+      "border": "#534761", "focus": "#3fde4f", "selected": "#e28c40"
+    }
+  },
+  {
+    "id": "dusk-glacier",
+    "light": {
+      "page": "#f3eff9", "card": "#fcf9ff", "open": "#eaf1fb", "active": "#f7e0ea", "focus_fill": "#e0ecf8",
+      "text": "#30233a", "muted": "#4b3c55", "link": "#104c6a", "visited": "#27467c",
+      "border": "#e3dbed", "focus": "#1e81b3", "selected": "#d9204c"
+    },
+    "dark": {
+      "page": "#211a2a", "card": "#332740", "open": "#2d2b44", "active": "#3d223a", "focus_fill": "#2a2c44",
+      "text": "#f8effe", "muted": "#e4d8ec", "link": "#b4def4", "visited": "#c9d6ee",
+      "border": "#534761", "focus": "#3fa9de", "selected": "#e3456a"
+    }
+  },
+  {
+    "id": "dusk-indigo",
+    "light": {
+      "page": "#f3eff9", "card": "#fcf9ff", "open": "#eae9fb", "active": "#f7ede5", "focus_fill": "#e0e0f8",
+      "text": "#30233a", "muted": "#4b3c55", "link": "#1928a9", "visited": "#3d2b88",
+      "border": "#e3dbed", "focus": "#2335d1", "selected": "#a06e18"
+    },
+    "dark": {
+      "page": "#211a2a", "card": "#332740", "open": "#2d2444", "active": "#3d2d36", "focus_fill": "#2a2344",
+      "text": "#f8effe", "muted": "#e4d8ec", "link": "#bcc2f5", "visited": "#d0c9ee",
+      "border": "#534761", "focus": "#6f7be7", "selected": "#e2a740"
+    }
+  },
+  {
+    "id": "dusk-plum",
+    "light": {
+      "page": "#f3eff9", "card": "#fcf9ff", "open": "#f4e8fb", "active": "#f6f5e5", "focus_fill": "#efdef8",
+      "text": "#30233a", "muted": "#4b3c55", "link": "#6d1692", "visited": "#702370",
+      "border": "#e3dbed", "focus": "#9d23d1", "selected": "#777c13"
+    },
+    "dark": {
+      "page": "#211a2a", "card": "#332740", "open": "#362344", "active": "#3c3436", "focus_fill": "#362144",
+      "text": "#f8effe", "muted": "#e4d8ec", "link": "#e4bcf5", "visited": "#eec9ee",
+      "border": "#534761", "focus": "#bd62e4", "selected": "#dae240"
+    }
+  },
+  {
+    "id": "dusk-rose",
+    "light": {
+      "page": "#f3eff9", "card": "#fcf9ff", "open": "#f9e8f4", "active": "#e2f5f1", "focus_fill": "#f6deed",
+      "text": "#30233a", "muted": "#4b3c55", "link": "#85144d", "visited": "#7c2738",
+      "border": "#e3dbed", "focus": "#d1237a", "selected": "#158a5b"
+    },
+    "dark": {
+      "page": "#211a2a", "card": "#332740", "open": "#39233e", "active": "#2c3440", "focus_fill": "#3b213c",
+      "text": "#f8effe", "muted": "#e4d8ec", "link": "#f4b4d4", "visited": "#eec9d0",
+      "border": "#534761", "focus": "#e15199", "selected": "#40e2a2"
+    }
+  },
+  {
+    "id": "dusk-teal",
+    "light": {
+      "page": "#f3eff9", "card": "#fcf9ff", "open": "#eaf6fa", "active": "#f7e7e5", "focus_fill": "#e0f4f6",
+      "text": "#30233a", "muted": "#4b3c55", "link": "#0d544c", "visited": "#1d515d",
+      "border": "#e3dbed", "focus": "#188c7e", "selected": "#d1571f"
+    },
+    "dark": {
+      "page": "#211a2a", "card": "#332740", "open": "#2d2f42", "active": "#3d2836", "focus_fill": "#2a3242",
+      "text": "#f8effe", "muted": "#e4d8ec", "link": "#b4f4ec", "visited": "#c9e7ee",
+      "border": "#534761", "focus": "#3fdecc", "selected": "#e27440"
+    }
+  },
+  {
+    "id": "ink-amber",
+    "light": {
+      "page": "#eeeeee", "card": "#ffffff", "open": "#fbf7ed", "active": "#e7e5fa", "focus_fill": "#f8f2e2",
+      "text": "#161616", "muted": "#383838", "link": "#59450d", "visited": "#484a17",
+      "border": "#c9c9c9", "focus": "#947319", "selected": "#3920d9"
+    },
+    "dark": {
+      "page": "#101010", "card": "#1f1f1f", "open": "#29251c", "active": "#1f1c2d", "focus_fill": "#2c281b",
+      "text": "#fafafa", "muted": "#e1e1e1", "link": "#f4e3b4", "visited": "#edeec9",
+      "border": "#444444", "focus": "#deb43f", "selected": "#7968e8"
+    }
+  },
+  {
+    "id": "ink-ember",
+    "light": {
+      "page": "#eeeeee", "card": "#ffffff", "open": "#fbefed", "active": "#e5f9fa", "focus_fill": "#f8e6e2",
+      "text": "#161616", "muted": "#383838", "link": "#852914", "visited": "#654120",
+      "border": "#c9c9c9", "focus": "#d14323", "selected": "#15888a"
+    },
+    "dark": {
+      "page": "#101010", "card": "#1f1f1f", "open": "#291f1c", "active": "#1c2d2d", "focus_fill": "#2c1e1b",
+      "text": "#fafafa", "muted": "#e1e1e1", "link": "#f4bfb4", "visited": "#eedbc9",
+      "border": "#444444", "focus": "#de5c3f", "selected": "#40e0e2"
+    }
+  },
+  {
+    "id": "ink-fern",
+    "light": {
+      "page": "#eeeeee", "card": "#ffffff", "open": "#edfbee", "active": "#faeee5", "focus_fill": "#e2f8e4",
+      "text": "#161616", "muted": "#383838", "link": "#0d5915", "visited": "#1b5532",
+      "border": "#c9c9c9", "focus": "#199425", "selected": "#bf681d"
+    },
+    "dark": {
+      "page": "#101010", "card": "#1f1f1f", "open": "#1c291e", "active": "#2d241c", "focus_fill": "#1b2c1d",
+      "text": "#fafafa", "muted": "#e1e1e1", "link": "#b4f4ba", "visited": "#c9eed8",
+      "border": "#444444", "focus": "#3fde4f", "selected": "#e28c40"
+    }
+  },
+  {
+    "id": "ink-glacier",
+    "light": {
+      "page": "#eeeeee", "card": "#ffffff", "open": "#edf6fb", "active": "#fae5ea", "focus_fill": "#e2f1f8",
+      "text": "#161616", "muted": "#383838", "link": "#114f6f", "visited": "#284880",
+      "border": "#c9c9c9", "focus": "#1f84b7", "selected": "#d9204c"
+    },
+    "dark": {
+      "page": "#101010", "card": "#1f1f1f", "open": "#1c2529", "active": "#2d1c20", "focus_fill": "#1b272c",
+      "text": "#fafafa", "muted": "#e1e1e1", "link": "#b4def4", "visited": "#c9d6ee",
+      "border": "#444444", "focus": "#3fa9de", "selected": "#e24066"
+    }
+  },
+  {
+    "id": "ink-indigo",
+    "light": {
+      "page": "#eeeeee", "card": "#ffffff", "open": "#edeefb", "active": "#faf2e5", "focus_fill": "#e2e4f8",
+      "text": "#161616", "muted": "#383838", "link": "#1928a9", "visited": "#3d2b88",
+      "border": "#c9c9c9", "focus": "#2335d1", "selected": "#a06e18"
+    },
+    "dark": {
+      "page": "#101010", "card": "#1f1f1f", "open": "#1c1e29", "active": "#2d271c", "focus_fill": "#1b1d2c",
+      "text": "#fafafa", "muted": "#e1e1e1", "link": "#b4baf4", "visited": "#d0c9ee",
+      "border": "#444444", "focus": "#626fe4", "selected": "#e2a740"
+    }
+  },
+  {
+    "id": "ink-plum",
+    "light": {
+      "page": "#eeeeee", "card": "#ffffff", "open": "#f7edfb", "active": "#f9fae5", "focus_fill": "#f2e2f8",
+      "text": "#161616", "muted": "#383838", "link": "#701797", "visited": "#742574",
+      "border": "#c9c9c9", "focus": "#9d23d1", "selected": "#7b8113"
+    },
+    "dark": {
+      "page": "#101010", "card": "#1f1f1f", "open": "#251c29", "active": "#2d2d1c", "focus_fill": "#271b2c",
+      "text": "#fafafa", "muted": "#e1e1e1", "link": "#e0b4f4", "visited": "#eec9ee",
+      "border": "#444444", "focus": "#b651e1", "selected": "#dae240"
+    }
+  },
+  {
+    "id": "ink-rose",
+    "light": {
+      "page": "#eeeeee", "card": "#ffffff", "open": "#fbedf4", "active": "#e5faf1", "focus_fill": "#f8e2ed",
+      "text": "#161616", "muted": "#383838", "link": "#8a154f", "visited": "#80283a",
+      "border": "#c9c9c9", "focus": "#d1237a", "selected": "#158a5b"
+    },
+    "dark": {
+      "page": "#101010", "card": "#1f1f1f", "open": "#291c23", "active": "#1c2d27", "focus_fill": "#2c1b24",
+      "text": "#fafafa", "muted": "#e1e1e1", "link": "#f4b4d4", "visited": "#eec9d0",
+      "border": "#444444", "focus": "#de3f8f", "selected": "#40e2a2"
+    }
+  },
+  {
+    "id": "ink-teal",
+    "light": {
+      "page": "#eeeeee", "card": "#ffffff", "open": "#edfbfa", "active": "#faebe5", "focus_fill": "#e2f8f6",
+      "text": "#161616", "muted": "#383838", "link": "#0d544c", "visited": "#1d515d",
+      "border": "#c9c9c9", "focus": "#188c7e", "selected": "#d55920"
+    },
+    "dark": {
+      "page": "#101010", "card": "#1f1f1f", "open": "#1c2927", "active": "#2d221c", "focus_fill": "#1b2c2a",
+      "text": "#fafafa", "muted": "#e1e1e1", "link": "#b4f4ec", "visited": "#c9e7ee",
+      "border": "#444444", "focus": "#3fdecc", "selected": "#e27440"
+    }
+  },
+  {
+    "id": "moss-amber",
+    "light": {
+      "page": "#dceee3", "card": "#edf8ee", "open": "#edf2df", "active": "#d9dfed", "focus_fill": "#ebedd6",
+      "text": "#1b3325", "muted": "#304739", "link": "#54410d", "visited": "#444616",
+      "border": "#bed8c6", "focus": "#907018", "selected": "#3920d9"
+    },
+    "dark": {
+      "page": "#0e2117", "card": "#1e3527", "open": "#283823", "active": "#1e2d34", "focus_fill": "#2b3821",
+      "text": "#effaf0", "muted": "#d5ebdb", "link": "#f4e3b4", "visited": "#edeec9",
+      "border": "#3c5c49", "focus": "#deb43f", "selected": "#897aeb"
+    }
+  },
+  {
+    "id": "moss-ember",
+    "light": {
+      "page": "#dceee3", "card": "#edf8ee", "open": "#edeadf", "active": "#d7f4ed", "focus_fill": "#ebe1d6",
+      "text": "#1b3325", "muted": "#304739", "link": "#7c2613", "visited": "#5d3c1d",
+      "border": "#bed8c6", "focus": "#d14323", "selected": "#148385"
+    },
+    "dark": {
+      "page": "#0e2117", "card": "#1e3527", "open": "#283123", "active": "#1b3e34", "focus_fill": "#2b2e21",
+      "text": "#effaf0", "muted": "#d5ebdb", "link": "#f4c3b8", "visited": "#eedbc9",
+      "border": "#3c5c49", "focus": "#e06448", "selected": "#40e0e2"
+    }
+  },
+  {
+    "id": "moss-fern",
+    "light": {
+      "page": "#dceee3", "card": "#edf8ee", "open": "#def6e0", "active": "#ece9d7", "focus_fill": "#d5f3d8",
+      "text": "#1b3325", "muted": "#304739", "link": "#0d5414", "visited": "#1a5130",
+      "border": "#bed8c6", "focus": "#189024", "selected": "#ba661c"
+    },
+    "dark": {
+      "page": "#0e2117", "card": "#1e3527", "open": "#1c3b24", "active": "#2d3522", "focus_fill": "#1b3c23",
+      "text": "#effaf0", "muted": "#d5ebdb", "link": "#b4f4ba", "visited": "#c9eed8",
+      "border": "#3c5c49", "focus": "#3fde4f", "selected": "#e28c40"
+    }
+  },
+  {
+    "id": "moss-glacier",
+    "light": {
+      "page": "#dceee3", "card": "#edf8ee", "open": "#def1ed", "active": "#ecdfdd", "focus_fill": "#d5ecec",
+      "text": "#1b3325", "muted": "#304739", "link": "#0f4966", "visited": "#264478",
+      "border": "#bed8c6", "focus": "#1e7eae", "selected": "#d9204c"
+    },
+    "dark": {
+      "page": "#0e2117", "card": "#1e3527", "open": "#1c372f", "active": "#2d2d26", "focus_fill": "#1b3632",
+      "text": "#effaf0", "muted": "#d5ebdb", "link": "#b4def4", "visited": "#c9d6ee",
+      "border": "#3c5c49", "focus": "#3fa9de", "selected": "#e44e71"
+    }
+  },
+  {
+    "id": "moss-indigo",
+    "light": {
+      "page": "#dceee3", "card": "#edf8ee", "open": "#dee8ed", "active": "#ececd7", "focus_fill": "#d5dfec",
+      "text": "#1b3325", "muted": "#304739", "link": "#1928a9", "visited": "#3d2b88",
+      "border": "#bed8c6", "focus": "#2335d1", "selected": "#9b6b17"
+    },
+    "dark": {
+      "page": "#0e2117", "card": "#1e3527", "open": "#1c302f", "active": "#2d3822", "focus_fill": "#1b2d32",
+      "text": "#effaf0", "muted": "#d5ebdb", "link": "#c1c6f6", "visited": "#d0c9ee",
+      "border": "#3c5c49", "focus": "#737fe7", "selected": "#e2a740"
+    }
+  },
+  {
+    "id": "moss-plum",
+    "light": {
+      "page": "#dceee3", "card": "#edf8ee", "open": "#e8e7ed", "active": "#ebf4d7", "focus_fill": "#e5ddec",
+      "text": "#1b3325", "muted": "#304739", "link": "#6a158e", "visited": "#702370",
+      "border": "#bed8c6", "focus": "#9d23d1", "selected": "#737812"
+    },
+    "dark": {
+      "page": "#0e2117", "card": "#1e3527", "open": "#242f2f", "active": "#2c3e22", "focus_fill": "#262b32",
+      "text": "#effaf0", "muted": "#d5ebdb", "link": "#e6c1f6", "visited": "#eec9ee",
+      "border": "#3c5c49", "focus": "#bf66e5", "selected": "#dae240"
+    }
+  },
+  {
+    "id": "moss-rose",
+    "light": {
+      "page": "#dceee3", "card": "#edf8ee", "open": "#ede7e6", "active": "#d7f4e4", "focus_fill": "#ebdde1",
+      "text": "#1b3325", "muted": "#304739", "link": "#81134a", "visited": "#782636",
+      "border": "#bed8c6", "focus": "#d1237a", "selected": "#148558"
+    },
+    "dark": {
+      "page": "#0e2117", "card": "#1e3527", "open": "#282f29", "active": "#1b3e2d", "focus_fill": "#2b2b2a",
+      "text": "#effaf0", "muted": "#d5ebdb", "link": "#f5bcd9", "visited": "#eec9d0",
+      "border": "#3c5c49", "focus": "#e3599e", "selected": "#40e2a2"
+    }
+  },
+  {
+    "id": "moss-teal",
+    "light": {
+      "page": "#dceee3", "card": "#edf8ee", "open": "#def6ec", "active": "#ece6d7", "focus_fill": "#d5f3ea",
+      "text": "#1b3325", "muted": "#304739", "link": "#0c5048", "visited": "#1c4e59",
+      "border": "#bed8c6", "focus": "#17877a", "selected": "#cc551e"
+    },
+    "dark": {
+      "page": "#0e2117", "card": "#1e3527", "open": "#1c3b2e", "active": "#2d3222", "focus_fill": "#1b3c30",
+      "text": "#effaf0", "muted": "#d5ebdb", "link": "#b4f4ec", "visited": "#c9e7ee",
+      "border": "#3c5c49", "focus": "#3fdecc", "selected": "#e27440"
+    }
+  },
+  {
+    "id": "paper-amber",
+    "light": {
+      "page": "#f4efe3", "card": "#fffbf2", "open": "#fbf4e2", "active": "#e7e1f0", "focus_fill": "#f8f0d9",
+      "text": "#28201a", "muted": "#4d4234", "link": "#54410d", "visited": "#444616",
+      "border": "#d7cdbc", "focus": "#947319", "selected": "#3920d9"
+    },
+    "dark": {
+      "page": "#221b15", "card": "#342a20", "open": "#3a2e1d", "active": "#2f252e", "focus_fill": "#3b301c",
+      "text": "#f8eee1", "muted": "#e6d5be", "link": "#f4e3b4", "visited": "#edeec9",
+      "border": "#574639", "focus": "#deb43f", "selected": "#8575ea"
+    }
+  },
+  {
+    "id": "paper-ember",
+    "light": {
+      "page": "#f4efe3", "card": "#fffbf2", "open": "#fbece2", "active": "#e5f6f0", "focus_fill": "#f8e3d9",
+      "text": "#28201a", "muted": "#4d4234", "link": "#852914", "visited": "#613f1f",
+      "border": "#d7cdbc", "focus": "#d14323", "selected": "#15888a"
+    },
+    "dark": {
+      "page": "#221b15", "card": "#342a20", "open": "#3a281d", "active": "#2c362e", "focus_fill": "#3b261c",
+      "text": "#f8eee1", "muted": "#e6d5be", "link": "#f4bfb4", "visited": "#eedbc9",
+      "border": "#574639", "focus": "#de5c3f", "selected": "#40e0e2"
+    }
+  },
+  {
+    "id": "paper-fern",
+    "light": {
+      "page": "#f4efe3", "card": "#fffbf2", "open": "#edf8e3", "active": "#faebdb", "focus_fill": "#e2f5db",
+      "text": "#28201a", "muted": "#4d4234", "link": "#0d5915", "visited": "#1b5532",
+      "border": "#d7cdbc", "focus": "#189024", "selected": "#bf681d"
+    },
+    "dark": {
+      "page": "#221b15", "card": "#342a20", "open": "#2e321f", "active": "#3e2d1d", "focus_fill": "#2a341e",
+      "text": "#f8eee1", "muted": "#e6d5be", "link": "#b4f4ba", "visited": "#c9eed8",
+      "border": "#574639", "focus": "#3fde4f", "selected": "#e28c40"
+    }
+  },
+  {
+    "id": "paper-glacier",
+    "light": {
+      "page": "#f4efe3", "card": "#fffbf2", "open": "#edf3f1", "active": "#fae1e0", "focus_fill": "#e2eeef",
+      "text": "#28201a", "muted": "#4d4234", "link": "#104c6a", "visited": "#27467c",
+      "border": "#d7cdbc", "focus": "#1e81b3", "selected": "#d9204c"
+    },
+    "dark": {
+      "page": "#221b15", "card": "#342a20", "open": "#2e2e2a", "active": "#3e2521", "focus_fill": "#2a2e2d",
+      "text": "#f8eee1", "muted": "#e6d5be", "link": "#b4def4", "visited": "#c9d6ee",
+      "border": "#574639", "focus": "#3fa9de", "selected": "#e3456a"
+    }
+  },
+  {
+    "id": "paper-indigo",
+    "light": {
+      "page": "#f4efe3", "card": "#fffbf2", "open": "#edebf1", "active": "#faefdb", "focus_fill": "#e2e2ef",
+      "text": "#28201a", "muted": "#4d4234", "link": "#1928a9", "visited": "#3d2b88",
+      "border": "#d7cdbc", "focus": "#2335d1", "selected": "#a06e18"
+    },
+    "dark": {
+      "page": "#221b15", "card": "#342a20", "open": "#2e272a", "active": "#3e301d", "focus_fill": "#2a252d",
+      "text": "#f8eee1", "muted": "#e6d5be", "link": "#bcc2f5", "visited": "#d0c9ee",
+      "border": "#574639", "focus": "#6f7be7", "selected": "#e2a740"
+    }
+  },
+  {
+    "id": "paper-plum",
+    "light": {
+      "page": "#f4efe3", "card": "#fffbf2", "open": "#f7e9f1", "active": "#f9f7db", "focus_fill": "#f2dfef",
+      "text": "#28201a", "muted": "#4d4234", "link": "#701797", "visited": "#742574",
+      "border": "#d7cdbc", "focus": "#9d23d1", "selected": "#777c13"
+    },
+    "dark": {
+      "page": "#221b15", "card": "#342a20", "open": "#36262a", "active": "#3d361d", "focus_fill": "#36232d",
+      "text": "#f8eee1", "muted": "#e6d5be", "link": "#e4bcf5", "visited": "#eec9ee",
+      "border": "#574639", "focus": "#bd62e4", "selected": "#dae240"
+    }
+  },
+  {
+    "id": "paper-rose",
+    "light": {
+      "page": "#f4efe3", "card": "#fffbf2", "open": "#fbe9e9", "active": "#e5f7e7", "focus_fill": "#f8dfe4",
+      "text": "#28201a", "muted": "#4d4234", "link": "#85144d", "visited": "#80283a",
+      "border": "#d7cdbc", "focus": "#d1237a", "selected": "#158a5b"
+    },
+    "dark": {
+      "page": "#221b15", "card": "#342a20", "open": "#3a2623", "active": "#2c3627", "focus_fill": "#3b2324",
+      "text": "#f8eee1", "muted": "#e6d5be", "link": "#f4b4d4", "visited": "#eec9d0",
+      "border": "#574639", "focus": "#e14c96", "selected": "#40e2a2"
+    }
+  },
+  {
+    "id": "paper-teal",
+    "light": {
+      "page": "#f4efe3", "card": "#fffbf2", "open": "#edf8ef", "active": "#fae8db", "focus_fill": "#e2f5ec",
+      "text": "#28201a", "muted": "#4d4234", "link": "#0d544c", "visited": "#1d515d",
+      "border": "#d7cdbc", "focus": "#188c7e", "selected": "#d1571f"
+    },
+    "dark": {
+      "page": "#221b15", "card": "#342a20", "open": "#2e3228", "active": "#3e2a1d", "focus_fill": "#2a342b",
+      "text": "#f8eee1", "muted": "#e6d5be", "link": "#b4f4ec", "visited": "#c9e7ee",
+      "border": "#574639", "focus": "#3fdecc", "selected": "#e27440"
+    }
+  },
+  {
+    "id": "slate-amber",
+    "light": {
+      "page": "#f1f5f9", "card": "#f8fafc", "open": "#f6f3ea", "active": "#e2e1f7", "focus_fill": "#f3efe0",
+      "text": "#202b3c", "muted": "#384356", "link": "#54410d", "visited": "#444616",
+      "border": "#dce4ee", "focus": "#947319", "selected": "#3920d9"
+    },
+    "dark": {
+      "page": "#171f2d", "card": "#293446", "open": "#31373c", "active": "#262c4c", "focus_fill": "#333737",
+      "text": "#eff3fa", "muted": "#d9e2f0", "link": "#f4e3b4", "visited": "#edeec9",
+      "border": "#425169", "focus": "#deb43f", "selected": "#897aeb"
+    }
+  },
+  {
+    "id": "slate-ember",
+    "light": {
+      "page": "#f1f5f9", "card": "#f8fafc", "open": "#f6ebea", "active": "#dff6f7", "focus_fill": "#f3e2e0",
+      "text": "#202b3c", "muted": "#384356", "link": "#812713", "visited": "#613f1f",
+      "border": "#dce4ee", "focus": "#d14323", "selected": "#15888a"
+    },
+    "dark": {
+      "page": "#171f2d", "card": "#293446", "open": "#31303c", "active": "#243d4c", "focus_fill": "#332e37",
+      "text": "#eff3fa", "muted": "#d9e2f0", "link": "#f5c7bc", "visited": "#eedbc9",
+      "border": "#425169", "focus": "#e16b51", "selected": "#40e0e2"
+    }
+  },
+  {
+    "id": "slate-fern",
+    "light": {
+      "page": "#f1f5f9", "card": "#f8fafc", "open": "#e7f7ec", "active": "#f4ebe2", "focus_fill": "#ddf5e2",
+      "text": "#202b3c", "muted": "#384356", "link": "#0d5414", "visited": "#1b5532",
+      "border": "#dce4ee", "focus": "#189024", "selected": "#bf681d"
+    },
+    "dark": {
+      "page": "#171f2d", "card": "#293446", "open": "#253a3e", "active": "#35343a", "focus_fill": "#233b39",
+      "text": "#eff3fa", "muted": "#d9e2f0", "link": "#b4f4ba", "visited": "#c9eed8",
+      "border": "#425169", "focus": "#3fde4f", "selected": "#e28c40"
+    }
+  },
+  {
+    "id": "slate-glacier",
+    "light": {
+      "page": "#f1f5f9", "card": "#f8fafc", "open": "#e7f2f9", "active": "#f4e1e7", "focus_fill": "#ddedf6",
+      "text": "#202b3c", "muted": "#384356", "link": "#104c6a", "visited": "#27467c",
+      "border": "#dce4ee", "focus": "#1e81b3", "selected": "#d9204c"
+    },
+    "dark": {
+      "page": "#171f2d", "card": "#293446", "open": "#253649", "active": "#352c3e", "focus_fill": "#233648",
+      "text": "#eff3fa", "muted": "#d9e2f0", "link": "#b4def4", "visited": "#c9d6ee",
+      "border": "#425169", "focus": "#3fa9de", "selected": "#e55274"
+    }
+  },
+  {
+    "id": "slate-indigo",
+    "light": {
+      "page": "#f1f5f9", "card": "#f8fafc", "open": "#e7eaf9", "active": "#f4eee2", "focus_fill": "#dde1f6",
+      "text": "#202b3c", "muted": "#384356", "link": "#1928a9", "visited": "#3d2b88",
+      "border": "#dce4ee", "focus": "#2335d1", "selected": "#a06e18"
+    },
+    "dark": {
+      "page": "#171f2d", "card": "#293446", "open": "#252f49", "active": "#35373a", "focus_fill": "#232c48",
+      "text": "#eff3fa", "muted": "#d9e2f0", "link": "#c5caf6", "visited": "#d0c9ee",
+      "border": "#425169", "focus": "#7883e8", "selected": "#e2a740"
+    }
+  },
+  {
+    "id": "slate-plum",
+    "light": {
+      "page": "#f1f5f9", "card": "#f8fafc", "open": "#f1e9f9", "active": "#f3f6e2", "focus_fill": "#eddff6",
+      "text": "#202b3c", "muted": "#384356", "link": "#701797", "visited": "#702370",
+      "border": "#dce4ee", "focus": "#9d23d1", "selected": "#777c13"
+    },
+    "dark": {
+      "page": "#171f2d", "card": "#293446", "open": "#2d2e49", "active": "#343e3a", "focus_fill": "#2e2a48",
+      "text": "#eff3fa", "muted": "#d9e2f0", "link": "#e9caf7", "visited": "#eec9ee",
+      "border": "#425169", "focus": "#c16be6", "selected": "#dae240"
+    }
+  },
+  {
+    "id": "slate-rose",
+    "light": {
+      "page": "#f1f5f9", "card": "#f8fafc", "open": "#f6e9f2", "active": "#dff6ef", "focus_fill": "#f3dfeb",
+      "text": "#202b3c", "muted": "#384356", "link": "#85144d", "visited": "#7c2738",
+      "border": "#dce4ee", "focus": "#d1237a", "selected": "#158a5b"
+    },
+    "dark": {
+      "page": "#171f2d", "card": "#293446", "open": "#312e43", "active": "#243e45", "focus_fill": "#332a40",
+      "text": "#eff3fa", "muted": "#d9e2f0", "link": "#f6c1db", "visited": "#eec9d0",
+      "border": "#425169", "focus": "#e45ea1", "selected": "#40e2a2"
+    }
+  },
+  {
+    "id": "slate-teal",
+    "light": {
+      "page": "#f1f5f9", "card": "#f8fafc", "open": "#e7f7f7", "active": "#f4e7e2", "focus_fill": "#ddf5f4",
+      "text": "#202b3c", "muted": "#384356", "link": "#0c5048", "visited": "#1c4e59",
+      "border": "#dce4ee", "focus": "#188c7e", "selected": "#d1571f"
+    },
+    "dark": {
+      "page": "#171f2d", "card": "#293446", "open": "#253a47", "active": "#35323a", "focus_fill": "#233b46",
+      "text": "#eff3fa", "muted": "#d9e2f0", "link": "#b4f4ec", "visited": "#c9e7ee",
+      "border": "#425169", "focus": "#3fdecc", "selected": "#e27440"
+    }
+  }
+]
