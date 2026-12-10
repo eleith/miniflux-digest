@@ -22,20 +22,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const entries = Array.from(document.querySelectorAll('section.entry'));
     let activeEntry = null;
+    let lastActiveIndex = -1;
     let markAsReadTimer = null;
     let focusTimer = null;
     let lastScrollY = window.scrollY;
 
-    function getVisibleEntries() {
-        return entries.filter(entry => !entry.classList.contains('entry-hidden'));
+    function isEntryInReadingOrder(entry) {
+        return !entry.classList.contains('entry-hidden') && !entry.closest('details.topic-section:not([open])');
+    }
+
+    function getReadableEntries() {
+        return entries.filter(isEntryInReadingOrder);
     }
 
     function markAsRead(entry) {
-        const visibleEntries = getVisibleEntries();
-        const entryIndex = visibleEntries.indexOf(entry);
+        const readableEntries = getReadableEntries();
+        const entryIndex = readableEntries.indexOf(entry);
         for (let i = 0; i < entryIndex; i++) {
-            visibleEntries[i].classList.add('viewed');
-            addReadEntryID(visibleEntries[i].dataset.entryId);
+            readableEntries[i].classList.add('viewed');
+            addReadEntryID(readableEntries[i].dataset.entryId);
         }
     }
 
@@ -49,6 +54,7 @@ document.addEventListener('DOMContentLoaded', () => {
         activeEntry = entry;
 
         if (activeEntry) {
+            lastActiveIndex = entries.indexOf(activeEntry);
             activeEntry.classList.add('viewed'); // Mark as viewed immediately
             addReadEntryID(activeEntry.dataset.entryId);
             activeEntry.classList.add('active');
@@ -63,47 +69,22 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    function focusEntry(startIndex, direction) {
-        let nextIndex = startIndex;
-
-        const visibleEntries = getVisibleEntries();
-        if (visibleEntries.length === 0) {
-            setActiveEntry(null);
+    function navigate(direction) {
+        if (direction === 'first' || direction === 'last' || lastActiveIndex < 0) {
+            const readableEntries = getReadableEntries();
+            if (readableEntries.length > 0) {
+                const index = direction === 'last' ? readableEntries.length - 1 : 0;
+                setActiveEntry(readableEntries[index]);
+            }
             return;
         }
 
-        if (direction === 'next') {
-            nextIndex = Math.min(startIndex + 1, visibleEntries.length - 1);
-        } else if (direction === 'prev') {
-            nextIndex = Math.max(startIndex - 1, 0);
-        }
-        
-        const newEntry = visibleEntries[nextIndex];
-
-        if (newEntry) {
-            setActiveEntry(newEntry);
-        }
-    }
-
-    function navigate(direction) {
-        const visibleEntries = getVisibleEntries();
-        if (visibleEntries.length === 0) return;
-        
-        const currentIndex = activeEntry ? visibleEntries.indexOf(activeEntry) : -1;
-
-        switch (direction) {
-            case 'next':
-                focusEntry(currentIndex, 'next');
-                break;
-            case 'prev':
-                focusEntry(currentIndex, 'prev');
-                break;
-            case 'first':
-                setActiveEntry(visibleEntries[0]);
-                break;
-            case 'last':
-                setActiveEntry(visibleEntries[visibleEntries.length - 1]);
-                break;
+        const step = direction === 'next' ? 1 : -1;
+        for (let i = lastActiveIndex + step; i >= 0 && i < entries.length; i += step) {
+            if (isEntryInReadingOrder(entries[i])) {
+                setActiveEntry(entries[i]);
+                return;
+            }
         }
     }
 
@@ -118,7 +99,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 isIntersecting,
                 boundingClientRect
             } = intersectionEntry;
-            if (scrollDirection === 'down' && !isIntersecting && boundingClientRect.top < 0) {
+            if (isEntryInReadingOrder(target) && scrollDirection === 'down' && !isIntersecting && boundingClientRect.top < 0) {
                 target.classList.add('viewed');
             }
         });
@@ -129,25 +110,21 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         // Check if the active entry is still visible. If so, do nothing.
-        if (activeEntry) {
+        if (activeEntry && isEntryInReadingOrder(activeEntry)) {
             const rect = activeEntry.getBoundingClientRect();
             if (rect.bottom > 0 && rect.top < window.innerHeight) {
                 return;
             }
         }
 
-        // Find the next entry to focus.
-        // It should be the first one that is at least partially visible.
-        for (const entry of getVisibleEntries()) {
+        for (let i = lastActiveIndex + 1; i < entries.length; i++) {
+            const entry = entries[i];
+            if (!isEntryInReadingOrder(entry)) continue;
+
             const rect = entry.getBoundingClientRect();
             if (rect.top >= 0 && rect.top < window.innerHeight) {
-                // Only set active if it's after the current active entry.
-                const activeEntryIndex = activeEntry ? entries.indexOf(activeEntry) : -1;
-                const newEntryIndex = entries.indexOf(entry);
-                if (newEntryIndex > activeEntryIndex) {
-                    setActiveEntry(entry, true);
-                    return;
-                }
+                setActiveEntry(entry, true);
+                return;
             }
         }
 
@@ -156,6 +133,13 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     entries.forEach(entry => observer.observe(entry));
+    document.querySelectorAll('details.topic-section').forEach(section => {
+        section.addEventListener('toggle', () => {
+            if (!section.open && activeEntry && section.contains(activeEntry)) {
+                setActiveEntry(null);
+            }
+        });
+    });
 
     // Restore read state from localStorage on page load
     const readEntryIDsOnLoad = getReadEntryIDs();
@@ -167,7 +151,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     if (entries.length) {
-        setActiveEntry(getVisibleEntries()[0]);
+        setActiveEntry(getReadableEntries()[0]);
     }
 
     document.addEventListener('click', (event) => {
@@ -197,13 +181,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     navigate('first');
                     break;
                 case 'V':
-                    if (activeEntry) {
+                    if (activeEntry && isEntryInReadingOrder(activeEntry)) {
                         const link = activeEntry.querySelector('a[data-link-internal]');
                         if (link && link.href) window.open(link.href, '_blank');
                     }
                     break;
                 case 'v':
-                    if (activeEntry) {
+                    if (activeEntry && isEntryInReadingOrder(activeEntry)) {
                         const link = activeEntry.querySelector('a[data-link-external]');
                         if (link && link.href) window.open(link.href, '_blank');
                     }

@@ -8,6 +8,11 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 - Set the Gemini model and thinking level in `config.yaml` without rebuilding. Use `config.schema.json` for editor validation and completion.
 
+### Changed
+
+- Replace generated topic summaries with a preview of the three largest stories and a total story count.
+- Show entry counts on topic sections and let readers collapse each section.
+
 ### Fixed
 
 - Require entry IDs in AI groups and subgroups so replies with only group titles no longer silently leave articles unassigned.

@@ -61,6 +61,7 @@ type EntryGroup struct {
 	Slug         string
 	TotalEntries int
 	TotalFeeds   int
+	IsStory      bool
 }
 
 type GroupTemplateData struct {
@@ -78,11 +79,17 @@ type GroupedEntriesTemplateData struct {
 	MinifluxHost  string
 }
 
+type StoryPreview struct {
+	Titles       []string
+	TotalStories int
+}
+
 type PrimaryGroupDigestData struct {
 	ID           int64
 	Title        string
 	Slug         string
 	SubGroups    []*EntryGroup
+	StoryPreview *StoryPreview
 	TotalEntries int
 	TotalFeeds   int
 }

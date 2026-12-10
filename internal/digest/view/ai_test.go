@@ -302,7 +302,7 @@ func TestGetSubGroupsForGroup(t *testing.T) {
 				if strings.Contains(prompt, entries[0].Title) {
 					return []byte(`{"sub_groups":[{"title":"Chunk 1 Sub-Group","entry_ids":[0,1]}]}`), nil
 				}
-				return []byte(`{"sub_groups":[{"title":"Chunk 2 Sub-Group","entry_ids":[150,151]}]}`), nil
+				return []byte(`{"sub_groups":[{"title":"Chunk 1 Sub-Group ","entry_ids":[150]},{"title":"Chunk 2 Sub-Group","entry_ids":[151,152]}]}`), nil
 			},
 		}
 
@@ -317,9 +317,13 @@ func TestGetSubGroupsForGroup(t *testing.T) {
 		uncat := testutil.FindSubGroup(subGroups, "Uncategorized")
 		require.NotNil(t, uncat)
 
-		assert.Len(t, sg1.Entries, 2)
+		assert.Len(t, sg1.Entries, 3)
 		assert.Len(t, sg2.Entries, 2)
-		assert.Equal(t, 196, uncat.TotalEntries)
+		assert.Equal(t, 195, uncat.TotalEntries)
+		assert.Equal(t, &models.StoryPreview{
+			Titles:       []string{"Chunk 1 Sub-Group", "Chunk 2 Sub-Group"},
+			TotalStories: 2,
+		}, buildStoryPreview(subGroups))
 	})
 
 	// --- Test Case 3: Failure case ---
@@ -357,6 +361,7 @@ func TestGetSubGroupsForGroup(t *testing.T) {
 		goodSg := testutil.FindSubGroup(subGroups, "Good Sub-Group")
 		require.NotNil(t, goodSg)
 		assert.Equal(t, entries[:1], goodSg.Entries)
+		assert.Equal(t, &models.StoryPreview{Titles: []string{"Good Sub-Group"}, TotalStories: 1}, buildStoryPreview(subGroups))
 	})
 }
 
@@ -525,7 +530,7 @@ func TestBuildDigestDataByAI(t *testing.T) {
 			SubGroups: []struct {
 				Title    string  `json:"title"`
 				EntryIDs []int64 `json:"entry_ids"`
-			}{{Title: "Uncategorized", EntryIDs: []int64{1, 2}}},
+			}{{Title: " Uncategorized ", EntryIDs: []int64{1, 2}}},
 		}
 		subGroupingJSON, _ := json.Marshal(subGroupingResp)
 
@@ -550,6 +555,7 @@ func TestBuildDigestDataByAI(t *testing.T) {
 		require.Len(t, groups, 1, "Expected exactly 1 group (merged Uncategorized)")
 		uncatGroup := groups[0]
 		assert.Equal(t, "Uncategorized", uncatGroup.Title)
+		assert.Nil(t, uncatGroup.StoryPreview)
 		
 		require.Len(t, uncatGroup.SubGroups, 1)
 		assert.Equal(t, "Uncategorized", uncatGroup.SubGroups[0].Title)
@@ -570,6 +576,7 @@ func TestBuildDigestDataByAI(t *testing.T) {
 		groups := BuildDigestDataByAI(entries, context.Background(), llmService, nil)
 		require.Len(t, groups, 2)
 		for i, group := range groups {
+			assert.Empty(t, group.StoryPreview)
 			require.Len(t, group.SubGroups, 1)
 			assert.Equal(t, entries[i].FeedTitle, group.SubGroups[0].Title)
 			assert.Equal(t, entries[i:i+1], group.SubGroups[0].Entries)

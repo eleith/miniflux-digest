@@ -146,7 +146,9 @@ func TestDigestService_BuildDigestData(t *testing.T) {
 		assert.Equal(t, int32(3), calls.Load(), "one topic assignment and one clustering call per topic")
 		// Assert on sorted order
 		assert.Equal(t, "AI News", overviewData.PrimaryGroups[0].Title)
+		assert.Equal(t, &models.StoryPreview{Titles: []string{"AI Story"}, TotalStories: 1}, overviewData.PrimaryGroups[0].StoryPreview)
 		assert.Equal(t, "Go Lang", overviewData.PrimaryGroups[1].Title)
+		assert.Equal(t, &models.StoryPreview{Titles: []string{"Go Story"}, TotalStories: 1}, overviewData.PrimaryGroups[1].StoryPreview)
 	})
 
 	t.Run("view=ai - GroupAIEntries error fallback", func(t *testing.T) {
@@ -172,6 +174,7 @@ func TestDigestService_BuildDigestData(t *testing.T) {
 		if dateGroup == nil {
 			t.Fatalf("Did not find expected primary group 'Jan 1, 0001' after date fallback")
 		}
+		assert.Empty(t, dateGroup.StoryPreview)
 	})
 
 	t.Run("view=ai - sub-grouping error", func(t *testing.T) {
@@ -207,6 +210,7 @@ func TestDigestService_BuildDigestData(t *testing.T) {
 			t.Errorf("Expected 1 primary group, got %d", len(overviewData.PrimaryGroups))
 		}
 		group := overviewData.PrimaryGroups[0]
+		assert.Empty(t, group.StoryPreview)
 		if len(group.SubGroups) != 1 || group.SubGroups[0].Title != "Uncategorized" {
 			t.Fatalf("Expected a single 'Uncategorized' sub-group on error, got %+v", group.SubGroups)
 		}

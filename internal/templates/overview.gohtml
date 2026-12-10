@@ -32,8 +32,19 @@
                     <summary class="entry">
                         <a href="digests/{{.Slug}}.html" class="entry-link">{{.Title}}</a>
                     </summary>
+                    {{with .StoryPreview}}
+                    <ul class="story-preview" role="list">
+                        {{range .Titles}}
+                        <li>{{.}}</li>
+                        {{end}}
+                    </ul>
+                    {{end}}
                     <div class="entry-meta">
-                        <div class="entry-meta-tab">{{.TotalEntries}} entries from {{.TotalFeeds}} feeds.</div>
+                        <div class="entry-meta-tab">{{.TotalEntries}} {{if eq .TotalEntries 1}}entry{{else}}entries{{end}}</div>
+                        <div class="entry-meta-tab">{{.TotalFeeds}} feed{{if ne .TotalFeeds 1}}s{{end}}</div>
+                        {{with .StoryPreview}}
+                        <div class="entry-meta-tab">{{.TotalStories}} {{if eq .TotalStories 1}}story{{else}}stories{{end}}</div>
+                        {{end}}
                         <div class="entry-meta-tab" style="margin-left: auto;"><a href="#" class="mark-as-read-link">Mark as read</a></div>
                     </div>
                 </section>

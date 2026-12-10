@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"miniflux-digest/internal/models"
 	"miniflux-digest/internal/testutil"
+	"strings"
 	"testing"
 	"time"
 )
@@ -20,9 +21,12 @@ func TestTemplates(t *testing.T) {
 
 func TestArchiveTemplateExecution(t *testing.T) {
 	mockSubGroup := &models.EntryGroup{
-		Title:   "Test SubGroup Title",
-		Entries: testutil.NewMockEntries(),
-		Slug:    "test-subgroup-title",
+		Title: "Test SubGroup Title",
+		Entries: []*models.Entry{
+			{ID: 1, Title: "First article"},
+			{ID: 2, Title: "Second article"},
+		},
+		Slug: "test-subgroup-title",
 	}
 
 	mockPrimaryGroup := &models.PrimaryGroupDigestData{
@@ -38,12 +42,22 @@ func TestArchiveTemplateExecution(t *testing.T) {
 	}
 
 	var buf bytes.Buffer
-	err := ArchiveTemplate.Execute(&buf, data)
-	if err != nil {
-		t.Errorf("Failed to execute ArchiveTemplate: %v", err)
+	if err := ArchiveTemplate.Execute(&buf, data); err != nil {
+		t.Fatalf("Failed to execute ArchiveTemplate: %v", err)
 	}
-	if buf.Len() == 0 {
-		t.Error("ArchiveTemplate execution resulted in empty output")
+	_, section, ok := strings.Cut(buf.String(), `<details class="topic-section" open>`)
+	if !ok {
+		t.Fatal("archive missing an open topic section")
+	}
+	for _, want := range []string{
+		`Test SubGroup Title <span class="topic-section-count">(2)</span>`,
+		`<section class="entry" data-entry-id="1">`,
+		`<details class="entry">`,
+		`First article`,
+	} {
+		if !strings.Contains(section, want) {
+			t.Errorf("topic section missing %q", want)
+		}
 	}
 }
 
@@ -72,30 +86,59 @@ func TestOverviewTemplateExecution(t *testing.T) {
 		GeneratedDate: time.Now(),
 		FeedIcons: testutil.NewMockFeedIcons(),
 		
-		TotalEntries: 5,
-		TotalFeeds: 2,
+		TotalEntries: 192,
+		TotalFeeds: 3,
 		MinifluxHost: "http://localhost:8080",
 		PrimaryGroups: []*models.PrimaryGroupDigestData{
 			{
-				Title: "Category A",
-				Slug: "category-a",
-				SubGroups: []*models.EntryGroup{
-					{
-						Title: "Feed 1",
-						Slug: "feed-1",
-						Entries: testutil.NewMockEntries(),
-					},
+				Title:        "Category A",
+				Slug:         "category-a",
+				TotalEntries: 189,
+				TotalFeeds:   2,
+				StoryPreview: &models.StoryPreview{
+					Titles:       []string{"A & <B>", "C", "D"},
+					TotalStories: 21,
 				},
 			},
+			{Title: "Category B", Slug: "category-b", TotalEntries: 3, TotalFeeds: 1},
 		},
 	}
 
 	var buf bytes.Buffer
-	err := OverviewTemplate.Execute(&buf, data)
-	if err != nil {
-		t.Errorf("Failed to execute OverviewTemplate: %v", err)
+	if err := OverviewTemplate.Execute(&buf, data); err != nil {
+		t.Fatalf("Failed to execute OverviewTemplate: %v", err)
 	}
-	if buf.Len() == 0 {
-		t.Error("OverviewTemplate execution resulted in empty output")
+	_, cards, ok := strings.Cut(buf.String(), `data-slug="category-a">`)
+	if !ok {
+		t.Fatal("overview missing Category A card")
+	}
+	cardA, cardB, ok := strings.Cut(cards, `data-slug="category-b">`)
+	if !ok {
+		t.Fatal("overview missing Category B card")
+	}
+	for _, want := range []string{
+		`href="digests/category-a.html"`,
+		`<ul class="story-preview" role="list">`,
+		`<li>A &amp; &lt;B&gt;</li>`,
+		`<div class="entry-meta-tab">189 entries</div>`,
+		`<div class="entry-meta-tab">2 feeds</div>`,
+		`<div class="entry-meta-tab">21 stories</div>`,
+		`class="mark-as-read-link">Mark as read</a>`,
+	} {
+		if !strings.Contains(cardA, want) {
+			t.Errorf("Category A card missing %q", want)
+		}
+	}
+	if strings.Count(cardA, "<a ") != 2 {
+		t.Error("Category A card should only link to its digest and mark-as-read action")
+	}
+	if !strings.Contains(cardB, `href="digests/category-b.html"`) {
+		t.Error("Category B card missing its digest link")
+	}
+	if !strings.Contains(cardB, `<div class="entry-meta-tab">1 feed</div>`) {
+		t.Error("Category B card missing its feed count")
+	}
+	if strings.Contains(cardB, `class="story-preview"`) || strings.Contains(cardB, `stories</div>`) {
+		t.Error("Category B card should not show a preview or story count")
 	}
 }

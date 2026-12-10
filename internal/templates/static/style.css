@@ -142,7 +142,23 @@ summary.entry {
     -webkit-box-orient: vertical;
 }
 
-details[open] summary.entry {
+.topic-section > summary {
+    margin: 1rem 0 0.5rem;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+
+.topic-section-title {
+    display: inline;
+}
+
+.topic-section-count {
+    font-size: 0.875rem;
+    font-weight: normal;
+    color: var(--entry-meta-text-color);
+}
+
+details.entry[open] > summary.entry {
     white-space: normal;
     overflow: visible;
     text-overflow: initial;
@@ -206,6 +222,19 @@ section.entry.active > .entry-meta {
 
 .entry-meta-tab-feed-title {
     max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.story-preview {
+    margin: 0;
+    padding: 0.25rem 0.5rem 0.5rem;
+    color: var(--entry-content-text-color);
+    list-style: none;
+}
+
+.story-preview > li {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

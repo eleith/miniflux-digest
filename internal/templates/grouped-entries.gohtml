@@ -34,7 +34,10 @@
 
 		<section class="entries">
     {{range .PrimaryGroup.SubGroups}}
-    <h3 class="sub-group-title">{{.Title}}</h3>
+    <details class="topic-section" open>
+        <summary>
+            <h3 class="topic-section-title">{{.Title}} <span class="topic-section-count">({{len .Entries}})</span></h3>
+        </summary>
         {{range .Entries}}
         <section class="entry" data-entry-id="{{.ID}}">
             <details class="entry">
@@ -69,6 +72,7 @@
             </div>
         </section>
         {{end}}
+    </details>
     {{end}}
 </section>
 	</div>

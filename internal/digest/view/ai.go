@@ -12,6 +12,7 @@ import (
 	"miniflux-digest/internal/models"
 	"miniflux-digest/internal/utils"
 	"sort"
+	"strings"
 	"sync"
 	"text/template"
 
@@ -175,6 +176,7 @@ func convertRawGroupsToDigestData(rawGroups map[string][]*models.Entry) []*model
 
 
 func getSubGroupsForGroup(ctx context.Context, groupTitle string, entries []*models.Entry, llmService services.LLMService) ([]*models.EntryGroup, error) {
+	const uncategorized = "Uncategorized"
 	entryMap := make(map[int64]*models.Entry)
 	for _, entry := range entries {
 		entryMap[entry.ID] = entry
@@ -206,15 +208,13 @@ func getSubGroupsForGroup(ctx context.Context, groupTitle string, entries []*mod
 
 	for _, response := range partialSubGroupResponses {
 		for _, llmSubGroup := range response.SubGroups {
-			if _, ok := mergedSubGroups[llmSubGroup.Title]; !ok {
-				mergedSubGroups[llmSubGroup.Title] = []*models.Entry{}
-			}
+			title := strings.TrimSpace(llmSubGroup.Title)
 			for _, entryID := range llmSubGroup.EntryIDs {
 				if allGroupedEntryIDs[entryID] || failedEntryIDs[entryID] {
 					continue
 				}
 				if entry, ok := entryMap[entryID]; ok {
-					mergedSubGroups[llmSubGroup.Title] = append(mergedSubGroups[llmSubGroup.Title], entry)
+					mergedSubGroups[title] = append(mergedSubGroups[title], entry)
 					allGroupedEntryIDs[entryID] = true
 				}
 			}
@@ -223,15 +223,14 @@ func getSubGroupsForGroup(ctx context.Context, groupTitle string, entries []*mod
 
 	var finalSubGroups []*models.EntryGroup
 	for title, groupEntries := range mergedSubGroups {
-		if len(groupEntries) > 0 {
-			finalSubGroups = append(finalSubGroups, &models.EntryGroup{
-				Title:        title,
-				Entries:      groupEntries,
-				Slug:         utils.Slugify(title),
-				TotalEntries: len(groupEntries),
-				TotalFeeds:   getUniqueFeedIDs(groupEntries),
-			})
-		}
+		finalSubGroups = append(finalSubGroups, &models.EntryGroup{
+			Title:        title,
+			Entries:      groupEntries,
+			Slug:         utils.Slugify(title),
+			TotalEntries: len(groupEntries),
+			TotalFeeds:   getUniqueFeedIDs(groupEntries),
+			IsStory:      title != "" && title != uncategorized,
+		})
 	}
 
 	var allUngroupedEntries, allFailedItems []*models.Entry
@@ -259,7 +258,7 @@ func getSubGroupsForGroup(ctx context.Context, groupTitle string, entries []*mod
 		// Find existing "Uncategorized" group to append to, if it exists
 		var uncategorizedGroup *models.EntryGroup
 		for _, sg := range finalSubGroups {
-			if sg.Title == "Uncategorized" {
+			if sg.Title == uncategorized {
 				uncategorizedGroup = sg
 				break
 			}
@@ -268,7 +267,7 @@ func getSubGroupsForGroup(ctx context.Context, groupTitle string, entries []*mod
 			uncategorizedGroup.Entries = append(uncategorizedGroup.Entries, allUngroupedEntries...)
 		} else {
 			finalSubGroups = append(finalSubGroups, &models.EntryGroup{
-				Title:        "Uncategorized",
+				Title:        uncategorized,
 				Entries:      allUngroupedEntries,
 				Slug:         "uncategorized",
 				TotalEntries: len(allUngroupedEntries),
@@ -326,6 +325,9 @@ func BuildDigestDataByAI(entries []*models.Entry, ctx context.Context, llmServic
 	highLevelGroups = handleFailedAndUngroupedEntries(highLevelGroups, entries, groupedEntryIDs, failedChunks)
 
 	processHighLevelGroupsConcurrently(ctx, highLevelGroups, llmService)
+	for _, group := range highLevelGroups {
+		group.StoryPreview = buildStoryPreview(group.SubGroups)
+	}
 	sortPrimaryGroups(highLevelGroups)
 	return highLevelGroups
 }
