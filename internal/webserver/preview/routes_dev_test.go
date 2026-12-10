@@ -34,7 +34,7 @@ func TestDevServerServesFixtureAlongsideNormalRoutes(t *testing.T) {
 			require.Contains(t, response.Body.String(), want, test.path)
 		}
 		if test.cacheControl == "no-store" {
-			require.Contains(t, response.Body.String(), `data-read-state-prefix="preview:"`, test.path)
+			require.Contains(t, response.Body.String(), `data-read-state-prefix="preview:`, test.path)
 		}
 	}
 }

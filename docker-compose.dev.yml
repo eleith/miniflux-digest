@@ -2,13 +2,21 @@ name: miniflux-digest-dev
 
 services:
   miniflux-digest:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
     user: "1000:1000"
     environment:
       - MINIFLUX_API_TOKEN
       - MINIFLUX_SMTP_PASSWORD
       - MINIFLUX_AI_API_KEY
     volumes:
+      - ./cmd:/app/cmd:ro
+      - ./internal:/app/internal:ro
+      - ./go.mod:/app/go.mod:ro
+      - ./go.sum:/app/go.sum:ro
+      - ./web/static:/app/web/static:ro
+      - go-cache:/cache
       - ./config.yaml:/app/config.yaml:ro
       - type: bind
         source: ./web/archive
@@ -17,3 +25,6 @@ services:
           create_host_path: false
     ports:
       - "127.0.0.1:3001:8080"
+
+volumes:
+  go-cache:

@@ -1,0 +1,182 @@
+date: 2026-12-10T12:00:00Z
+default_content: |
+  <p>This is a sample article. Use it to check text, links, and spacing when an entry is expanded.</p>
+  <p><a href="https://publisher.example.test/more">Read the related coverage</a> for more context.</p>
+topics:
+  - title: Arts & Entertainment
+    sections:
+      - title: A neighborhood cinema reopens
+        story: true
+        entries:
+          - title: The old Bijou cinema will show films again this winter
+            feed: Culture Desk
+          - title: Inside the volunteer-led restoration of a neighborhood movie theater
+            feed: City Desk
+          - title: What to see during the Bijou's opening weekend
+            feed: Weekend Guide
+      - title: Museums after hours
+        story: true
+        entries:
+          - title: The photography museum starts a late-night program
+            feed: Culture Desk
+          - title: A curator's guide to the new night photography exhibition
+            feed: Arts Review
+      - title: Publishing and book design
+        story: true
+        entries:
+          - title: What a book jacket can tell you before you turn a page
+            feed: Arts Review
+          - title: Independent publishers try a shared bookshop
+            feed: Culture Desk
+      - title: Other entries
+        entries:
+          - title: A new recording of an old radio play
+            feed: Public Radio
+  - title: Business & Economy
+    sections:
+      - title: A new public market
+        story: true
+        entries:
+          - title: Small producers get first pick of stalls at the new public market
+            feed: Business Desk
+          - title: The public market will open on weekends next spring
+            feed: City Desk
+          - title: How one bakery is preparing to open its first storefront
+            feed: Business Desk
+      - title: Transit fares and funding
+        story: true
+        entries:
+          - title: Transit board presents two options for next year's fares
+            feed: Public Radio
+          - title: What a reduced fare could mean for weekend ridership
+            feed: City Desk
+      - title: Grocery cooperatives
+        story: true
+        entries:
+          - title: A cooperative grocery plans a second neighborhood store
+            feed: Business Desk
+          - title: Why some food co-ops are moving away from bulk bins
+            feed: Business Desk
+  - title: City Life
+    sections:
+      - title: Library reopening
+        story: true
+        entries:
+          - title: The central library reopens on Saturday
+            feed: City Desk
+            content: |
+              <p>The main reading room will reopen first. The community meeting rooms will open the following week.</p>
+              <h2>What to expect</h2>
+              <ul>
+                <li>Step-free access from the east entrance.</li>
+                <li>Extended evening hours on weekdays.</li>
+              </ul>
+              <p>See the <a href="https://publisher.example.test/library">library reopening guide</a> for the full schedule.</p>
+          - title: Inside the library's renovated reading rooms
+            feed: Public Radio
+          - title: A guide to the library's new rooms, opening hours, and accessible entrance
+            feed: Weekend Guide
+      - title: Safer streets downtown
+        story: true
+        entries:
+          - title: The first protected bike lane opens near the station
+            feed: City Desk
+          - title: How the downtown street redesign affects bus riders, cyclists, and the shops along Main Street
+            feed: City Desk
+          - title: A weekend walk through the new pedestrian plaza
+            feed: Weekend Guide
+      - title: Park restoration
+        story: true
+        entries:
+          - title: The riverside park will reopen its eastern path
+            feed: City Desk
+          - title: Volunteers plant native grasses along the river
+            feed: Public Radio
+      - title: Other entries
+        entries:
+          - title: A neighborhood seed swap is looking for volunteers
+            feed: Weekend Guide
+  - title: Science
+    sections:
+      - title: Meteor shower viewing
+        story: true
+        entries:
+          - title: Where to watch the meteor shower
+            feed: Science Weekly
+          - title: Researchers forecast the meteor shower's peak
+            feed: Public Radio
+          - title: A beginner's guide to finding a dark spot outside the city
+            feed: Weekend Guide
+      - title: Weather satellite launch
+        story: true
+        entries:
+          - title: The new weather satellite sends back its first images
+            feed: Science Weekly
+          - title: How forecasters will use a sharper view of coastal storms
+            feed: Science Weekly
+      - title: Tracking migratory birds
+        story: true
+        entries:
+          - title: A bird-counting project maps changing migration routes
+            feed: Science Weekly
+          - title: What volunteers found along the river this autumn
+            feed: City Desk
+      - title: Other entries
+        entries:
+          - title: A field guide to the fungi found on fallen trees
+            feed: Science Weekly
+  - title: Technology
+    sections:
+      - title: Making the web easier to read
+        story: true
+        entries:
+          - title: What makes a useful keyboard focus indicator?
+            feed: Developer Notes
+          - title: Checking color contrast on light and dark surfaces
+            feed: Developer Notes
+          - title: How a public website tested its new reading layout
+            feed: Public Radio
+      - title: Open-source release notes
+        story: true
+        entries:
+          - title: A lightweight RSS reader adds offline search
+            feed: Software Releases
+          - title: A Go template tool improves its error messages
+            feed: Software Releases
+      - title: Databases that work offline
+        story: true
+        entries:
+          - title: Choosing a local database for a field notebook
+            feed: Developer Notes
+          - title: How offline edits are reconciled when a connection comes back
+            feed: Developer Notes
+  - title: World
+    sections:
+      - title: Coastal flood preparations
+        story: true
+        entries:
+          - title: Coastal towns compare plans for higher winter tides
+            feed: World Desk
+          - title: How one port is adapting its docks for storm surges
+            feed: Science Weekly
+      - title: Cross-border rail travel
+        story: true
+        entries:
+          - title: A new overnight train will connect three capital cities
+            feed: World Desk
+          - title: Travelers try the cross-border rail pass
+            feed: Public Radio
+      - title: Other entries
+        entries:
+          - title: A community radio station shares a century of recordings
+            feed: World Desk
+          - title: Repair workshops find a second home in public libraries
+            feed: World Desk
+  - title: Weekend
+    sections:
+      - title: Other entries
+        entries:
+          - title: A walk through the winter garden
+            feed: Weekend Guide
+          - title: Three quiet places to read on a rainy afternoon
+            feed: Weekend Guide

@@ -1,0 +1,13 @@
+FROM golang:1.27.4-alpine
+
+WORKDIR /app
+
+RUN GOBIN=/usr/local/bin go install github.com/air-verse/air@v1.67.5 \
+    && mkdir -p /cache/mod /cache/build \
+    && chown -R 1000:1000 /app /cache
+
+ENV GOMODCACHE=/cache/mod GOCACHE=/cache/build
+COPY .air.toml /etc/air.toml
+
+USER 1000:1000
+ENTRYPOINT ["air", "-c", "/etc/air.toml"]
