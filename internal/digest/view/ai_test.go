@@ -346,15 +346,16 @@ func TestProcessPrimaryGroupWithAI(t *testing.T) {
 		for i := 0; i < 200; i++ {
 			entries = append(entries, &models.Entry{ID: int64(i)})
 		}
+		entries[0].Title = "First batch marker"
 		pg := &models.PrimaryGroup{ID: 3, Title: "Failure Group", Entries: entries}
 
 		llmService := &mockLLMService{
 			GenerateContentFunc: func(ctx context.Context, prompt string, schema *genai.Schema) ([]byte, error) {
-				isLargeChunk := len(prompt) > 10000
+				firstBatch := strings.Contains(prompt, entries[0].Title)
 
 				// Summarization: one chunk fails
 				if strings.Contains(prompt, "You are an expert at summarizing content") && !strings.Contains(prompt, "overviews of large swaths") { // Partial summary call
-					if isLargeChunk { // First chunk succeeds
+					if firstBatch {
 						return json.Marshal(SummaryResponse{Summary: "Partial summary."})
 					}
 					return nil, errors.New("summary failed") // Second chunk fails
@@ -363,14 +364,12 @@ func TestProcessPrimaryGroupWithAI(t *testing.T) {
 				if strings.Contains(prompt, "You are an expert at creating overviews of large swaths of web updates and web content.") {
 					return json.Marshal(SummaryResponse{Summary: "Final summary from one chunk."})
 				}
-				// Sub-grouping: one chunk fails
-				if strings.Contains(prompt, "You are an expert at organizing content") {
-					if isLargeChunk { // First chunk succeeds
-						return json.Marshal(SubGroupingResponse{SubGroups: []struct {
-							Title    string  `json:"title"`
-							EntryIDs []int64 `json:"entry_ids"`
-						}{{Title: "Good Sub-Group", EntryIDs: []int64{0}}}})}
-					return nil, errors.New("sub-grouping failed") // Second chunk fails
+				// The successful subgroup reply claims an entry from the failed batch.
+				if schema == SubGroupingResponseSchema {
+					if firstBatch {
+						return []byte(`{"sub_groups":[{"title":"Good Sub-Group","entry_ids":[0,150]}]}`), nil
+					}
+					return nil, errors.New("sub-grouping failed")
 				}
 				return nil, fmt.Errorf("unexpected prompt: %s", prompt)
 			},
@@ -382,13 +381,18 @@ func TestProcessPrimaryGroupWithAI(t *testing.T) {
 		assert.Contains(t, summary, "Final summary from one chunk.")
 		assert.Contains(t, summary, "(Note: 50 entries could not be included") // 200 total - 150 in first chunk = 50 in second
 
+		require.Len(t, subGroups, 3)
 		failedSg := testutil.FindSubGroup(subGroups, "Uncategorized - Processing Failed")
 		require.NotNil(t, failedSg)
-		assert.Len(t, failedSg.Entries, 50)
+		assert.Equal(t, entries[150:], failedSg.Entries)
+
+		uncat := testutil.FindSubGroup(subGroups, "Uncategorized")
+		require.NotNil(t, uncat)
+		assert.Equal(t, entries[1:150], uncat.Entries)
 
 		goodSg := testutil.FindSubGroup(subGroups, "Good Sub-Group")
 		require.NotNil(t, goodSg)
-		assert.Len(t, goodSg.Entries, 1)
+		assert.Equal(t, entries[:1], goodSg.Entries)
 	})
 }
 

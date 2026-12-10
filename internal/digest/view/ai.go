@@ -240,7 +240,13 @@ func getSubGroupsForGroup(ctx context.Context, groupTitle string, entries []*mod
 		return nil, fmt.Errorf("all sub-grouping chunks failed for group '%s'", groupTitle)
 	}
 
-	// Reduce step: merge sub-groups
+	failedEntryIDs := make(map[int64]bool)
+	for _, failedEntries := range failedChunks {
+		for _, entry := range failedEntries {
+			failedEntryIDs[entry.ID] = true
+		}
+	}
+
 	mergedSubGroups := make(map[string][]*models.Entry)
 	allGroupedEntryIDs := make(map[int64]bool)
 
@@ -250,8 +256,8 @@ func getSubGroupsForGroup(ctx context.Context, groupTitle string, entries []*mod
 				mergedSubGroups[llmSubGroup.Title] = []*models.Entry{}
 			}
 			for _, entryID := range llmSubGroup.EntryIDs {
-				if _, exists := allGroupedEntryIDs[entryID]; exists {
-					continue // Avoid duplicating entries if they appear in multiple chunk responses
+				if allGroupedEntryIDs[entryID] || failedEntryIDs[entryID] {
+					continue
 				}
 				if entry, ok := entryMap[entryID]; ok {
 					mergedSubGroups[llmSubGroup.Title] = append(mergedSubGroups[llmSubGroup.Title], entry)
@@ -274,18 +280,14 @@ func getSubGroupsForGroup(ctx context.Context, groupTitle string, entries []*mod
 		}
 	}
 
-	// Handle all ungrouped entries from all chunks
-	var allUngroupedEntries []*models.Entry
+	var allUngroupedEntries, allFailedItems []*models.Entry
 	for _, entry := range entries {
-		if !allGroupedEntryIDs[entry.ID] {
+		switch {
+		case failedEntryIDs[entry.ID]:
+			allFailedItems = append(allFailedItems, entry)
+		case !allGroupedEntryIDs[entry.ID]:
 			allUngroupedEntries = append(allUngroupedEntries, entry)
 		}
-	}
-
-	// Collect all failed items from the map into a single slice
-	var allFailedItems []*models.Entry
-	for _, items := range failedChunks {
-		allFailedItems = append(allFailedItems, items...)
 	}
 
 	// Add items from failed chunks to a separate group
