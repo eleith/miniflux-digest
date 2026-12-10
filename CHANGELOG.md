@@ -15,6 +15,10 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 - Make digest pages easier to navigate with a keyboard or screen reader.
 - Improve text contrast in both color schemes without fading viewed cards.
 
+### Removed
+
+- Remove the standalone preview script and its Make targets. Use `/preview/` in the Docker development build for frontend testing.
+
 ## [1.2.0] - 2026-12-10
 
 ### Added
