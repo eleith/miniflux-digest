@@ -4,6 +4,8 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-10
+
 ### Added
 
 - Use [Compose-style environment interpolation](docs/CONFIG.md#environment-variables) in `config.yaml`.
@@ -23,4 +25,5 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 - Update Go networking and text dependencies, gRPC, OpenTelemetry, and go-mail to address security advisories.
 
-[Unreleased]: https://git.eleith.com/eleith/miniflux-digest/compare/v1.1.7...main
+[Unreleased]: https://git.eleith.com/eleith/miniflux-digest/compare/v1.2.0...main
+[1.2.0]: https://git.eleith.com/eleith/miniflux-digest/compare/v1.1.7...v1.2.0
