@@ -12,22 +12,16 @@ import (
 )
 
 func RegisterRoutes(mux *http.ServeMux, themeID string) {
-	registerThemeGallery(mux)
-
 	digest, err := loadFixture(fixtureYAML)
 	if err != nil {
 		log.Printf("Error loading preview fixture: %v", err)
-		mux.HandleFunc("GET /preview/", func(w http.ResponseWriter, _ *http.Request) {
-			http.Error(w, "Invalid preview fixture; see the server log", http.StatusInternalServerError)
-		})
+		registerPreviewError(mux, "Invalid preview fixture; see the server log")
 		return
 	}
 	pageTemplates, err := templates.NewDigestTemplates(themeID)
 	if err != nil {
 		log.Printf("Error initializing preview templates: %v", err)
-		mux.HandleFunc("GET /preview/", func(w http.ResponseWriter, _ *http.Request) {
-			http.Error(w, "Could not initialize preview templates; see the server log", http.StatusInternalServerError)
-		})
+		registerPreviewError(mux, "Could not initialize preview templates; see the server log")
 		return
 	}
 	pages := digest.GroupedPages()
@@ -46,19 +40,12 @@ func RegisterRoutes(mux *http.ServeMux, themeID string) {
 	})
 }
 
-func registerThemeGallery(mux *http.ServeMux) {
-	var html bytes.Buffer
-	err := renderThemeGallery(&html)
-	if err != nil {
-		log.Printf("Error rendering theme gallery: %v", err)
+func registerPreviewError(mux *http.ServeMux, message string) {
+	unavailable := func(w http.ResponseWriter, _ *http.Request) {
+		http.Error(w, message, http.StatusInternalServerError)
 	}
-	mux.HandleFunc("GET /preview/themes", func(w http.ResponseWriter, _ *http.Request) {
-		if err != nil {
-			http.Error(w, "Could not render theme gallery", http.StatusInternalServerError)
-			return
-		}
-		writePreview(w, html.Bytes())
-	})
+	mux.HandleFunc("GET /preview/{$}", unavailable)
+	mux.HandleFunc("GET /preview/digests/{file}", unavailable)
 }
 
 func renderPreview(w http.ResponseWriter, page *template.Template, data any) {
@@ -68,13 +55,9 @@ func renderPreview(w http.ResponseWriter, page *template.Template, data any) {
 		http.Error(w, "Could not render preview", http.StatusInternalServerError)
 		return
 	}
-	writePreview(w, html.Bytes())
-}
-
-func writePreview(w http.ResponseWriter, html []byte) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
-	if _, err := w.Write(html); err != nil {
+	if _, err := html.WriteTo(w); err != nil {
 		log.Printf("Error sending preview: %v", err)
 	}
 }

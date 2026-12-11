@@ -1,11 +1,33 @@
 # Themes
 
-Download the raw [theme gallery](themes.html) and open it in a browser. It shows `default` and all 48 alternatives with light and dark side by side.
+Open [`/config/themes`](http://localhost:3000/config/themes) on your running app to see every pair in light and dark. No dev image needed.
 
-Pick a name for [`ui.theme`](config.md#appearance-ui) and restart. Your browser still picks light or dark.
+## Default
 
-With the [dev app](development.md) running, open [the live gallery](http://localhost:3001/preview/themes). To refresh the saved copy, run from the repository root:
+Omit [`ui.theme`](config.md#appearance-ui) or set it to `default` for the original palette: light gray or dark slate, with blue links and an orange selection.
 
-```sh
-curl -fsS http://localhost:3001/preview/themes -o docs/themes.html
-```
+## Families and accents
+
+Theme names are `family-accent`. The family sets the backgrounds; the accent colors links and focus. Every family works with every accent.
+
+| Family | Light and dark surfaces |
+| :--- | :--- |
+| `paper` | Parchment and dark coffee |
+| `slate` | Cool blue-gray |
+| `dusk` | Lavender and deep violet |
+| `ink` | White, gray, and charcoal |
+| `moss` | Pale green and deep forest |
+| `clay` | Peach and dark terracotta |
+
+| Accent | Color |
+| :--- | :--- |
+| `amber` | Gold |
+| `ember` | Red-orange |
+| `fern` | Green |
+| `glacier` | Ice blue |
+| `indigo` | Blue-violet |
+| `plum` | Purple |
+| `rose` | Pink |
+| `teal` | Blue-green |
+
+Moss + Teal → set `ui.theme` to `moss-teal` and restart. Your browser picks light or dark when you read a digest.

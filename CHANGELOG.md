@@ -7,6 +7,7 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 ### Added
 
 - Choose from 48 light/dark themes with [`ui.theme`](docs/config.md#appearance-ui).
+- Browse all theme pairs at `/config/themes`.
 
 ### Changed
 

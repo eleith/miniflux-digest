@@ -3,12 +3,10 @@
 package preview_test
 
 import (
-	"bytes"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"miniflux-digest/internal/themes"
@@ -30,6 +28,7 @@ func TestDevServerServesFixtureAlongsideNormalRoutes(t *testing.T) {
 		{"/preview/digests/city-life.html", http.StatusOK, "no-store", []string{"The central library reopens on Saturday"}},
 		{"/preview/digests/science.html", http.StatusOK, "no-store", []string{"Where to watch the meteor shower"}},
 		{"/preview/digests/missing.html", http.StatusNotFound, "", nil},
+		{"/preview/themes", http.StatusNotFound, "", nil},
 	} {
 		response := httptest.NewRecorder()
 		mux.ServeHTTP(response, httptest.NewRequest(http.MethodGet, test.path, nil))
@@ -45,26 +44,18 @@ func TestDevServerServesFixtureAlongsideNormalRoutes(t *testing.T) {
 	}
 }
 
-func TestThemeGalleryMatchesSavedCopy(t *testing.T) {
-	mux := webserver.SetupServer(t.TempDir(), "moss-teal")
-	response := httptest.NewRecorder()
-	mux.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/preview/themes", nil))
-	require.Equal(t, http.StatusOK, response.Code)
-	require.Equal(t, "text/html; charset=utf-8", response.Header().Get("Content-Type"))
-	require.Equal(t, "no-store", response.Header().Get("Cache-Control"))
-
-	ids, err := themes.IDs()
-	require.NoError(t, err)
-	html := response.Body.String()
-	for _, id := range ids {
-		require.Contains(t, html, `<h3 id="`+id+`"><code>`+id+`</code></h3>`)
+func TestPreviewSetupErrorOnlyAffectsFixtureRoutes(t *testing.T) {
+	mux := webserver.SetupServer(t.TempDir(), "not-a-theme")
+	for path, status := range map[string]int{
+		"/preview/":                       http.StatusInternalServerError,
+		"/preview/digests/city-life.html": http.StatusInternalServerError,
+		"/preview/themes":                 http.StatusNotFound,
+		"/config/themes":                  http.StatusOK,
+	} {
+		response := httptest.NewRecorder()
+		mux.ServeHTTP(response, httptest.NewRequest(http.MethodGet, path, nil))
+		require.Equal(t, status, response.Code, path)
 	}
-	require.Equal(t, len(ids), strings.Count(html, "<h4>Light mode</h4>"))
-	require.Equal(t, len(ids), strings.Count(html, "<h4>Dark mode</h4>"))
-
-	saved, err := os.ReadFile("../../../docs/themes.html")
-	require.NoError(t, err)
-	require.True(t, bytes.Equal(saved, response.Body.Bytes()), "saved theme gallery is out of date; see docs/themes.md")
 }
 
 func TestPreviewDefaultThemeMatchesOmittedTheme(t *testing.T) {
