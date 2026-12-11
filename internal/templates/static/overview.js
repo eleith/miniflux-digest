@@ -51,19 +51,13 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     entries.forEach(entry => {
-        const link = entry.querySelector('a.entry-link');
+        const link = entry.querySelector('.entry-card-link');
         const button = entry.querySelector('.mark-as-read-button');
 
-        button.addEventListener('click', event => {
-            event.stopPropagation();
+        button.addEventListener('click', () => {
             setReadStatus(entry, !entry.classList.contains('viewed'));
         });
 
-        entry.addEventListener('click', event => {
-            setReadStatus(entry, true);
-            if (!event.target.closest('a.entry-link')) {
-                window.location.href = link.href;
-            }
-        });
+        link.addEventListener('click', () => setReadStatus(entry, true));
     });
 });

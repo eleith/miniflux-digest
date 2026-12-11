@@ -29,16 +29,18 @@
             <h2 class="group-entries-title">Grouped Digests</h2>
             {{range $index, $group := .PrimaryGroups}}
                 <section class="entry" data-slug="{{.Slug}}">
-                    <h3 class="entry-card-title" id="topic-{{$index}}">
-                        <a href="digests/{{.Slug}}.html" class="entry-link">{{.Title}}</a>
-                    </h3>
-                    {{with .StoryPreview}}
-                    <ul class="story-preview" role="list">
-                        {{range .Titles}}
-                        <li>{{.}}</li>
+                    <div class="entry-card-header">
+                        <h3 class="entry-card-title" id="topic-{{$index}}">
+                            <a href="digests/{{.Slug}}.html" class="entry-link entry-card-link">{{.Title}}</a>
+                        </h3>
+                        {{with .StoryPreview}}
+                        <ul class="story-preview" role="list">
+                            {{range .Titles}}
+                            <li>{{.}}</li>
+                            {{end}}
+                        </ul>
                         {{end}}
-                    </ul>
-                    {{end}}
+                    </div>
                     <div class="entry-meta">
                         <div class="entry-meta-tab">{{.TotalEntries}} {{if eq .TotalEntries 1}}entry{{else}}entries{{end}}</div>
                         <div class="entry-meta-tab">{{.TotalFeeds}} feed{{if ne .TotalFeeds 1}}s{{end}}</div>

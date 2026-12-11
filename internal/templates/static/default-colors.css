@@ -18,6 +18,7 @@
     --entry-meta-border-color: #e5e7eb;
     --entry-content-text-color: #414a59;
     --entry-link-color: #1e40af;
+    --entry-hover-background: #dbeafe;
     --entry-link-focus-background: rgba(191, 219, 254, 0.15);{{end}}
 
 {{define "defaultDark"}}        --background-color: #1f2937;
@@ -41,4 +42,5 @@
         --entry-content-text-color: #e5e7eb;
         --entry-link-color: #bfdbfe;
         --entry-visited-link-color: #dbeafe;
+        --entry-hover-background: #2b405c;
         --entry-link-focus-background: rgba(30, 58, 138, 0.2);{{end}}

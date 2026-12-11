@@ -159,10 +159,15 @@ func TestOverviewTemplateExecution(t *testing.T) {
 		{cardA, "0", "category-a", "Category A"},
 		{cardB, "1", "category-b", "Category B"},
 	} {
-		heading := regexp.MustCompile(`<h3 class="entry-card-title" id="topic-` + card.id + `">\s*<a href="digests/` + card.slug + `\.html" class="entry-link">` + card.title + `</a>\s*</h3>`)
-		button := `<button type="button" class="mark-as-read-button" id="read-action-` + card.id + `" aria-labelledby="read-action-` + card.id + ` topic-` + card.id + `">Mark as read</button>`
-		if strings.Contains(card.markup, "<summary") || !heading.MatchString(card.markup) || !strings.Contains(card.markup, button) {
-			t.Errorf("%s card must have a title link and a separate button labelled with its title", card.title)
+		topicID := "topic-" + card.id
+		header, footer, hasFooter := strings.Cut(card.markup, `<div class="entry-meta">`)
+		heading := regexp.MustCompile(`<h3 class="entry-card-title" id="` + topicID + `">\s*<a href="digests/` + card.slug + `\.html" class="entry-link entry-card-link">` + card.title + `</a>\s*</h3>`)
+		button := `<button type="button" class="mark-as-read-button" id="read-action-` + card.id + `" aria-labelledby="read-action-` + card.id + ` ` + topicID + `">Mark as read</button>`
+		if strings.Contains(card.markup, "<summary") || !hasFooter || !strings.Contains(header, `class="entry-card-header"`) || !heading.MatchString(header) || !strings.Contains(footer, button) {
+			t.Errorf("%s card must have a topic link in its header and a separate labelled read button in its footer", card.title)
+		}
+		if card.id == "0" && !strings.Contains(header, `class="story-preview"`) {
+			t.Error("Category A story preview must be inside the card header")
 		}
 	}
 	if !strings.Contains(cardB, `<div class="entry-meta-tab">1 feed</div>`) {

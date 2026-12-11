@@ -20,6 +20,7 @@
     --header-date-color: var(--entry-meta-text-color);
     --entry-summary-color: var(--entry-link-color);
     --entry-content-text-color: var(--text-color);
+    --entry-hover-background: var(--entry-link-focus-background);
     --entry-meta-border-color: var(--entry-border-color);
     --entry-open-border: var(--entry-border-color);
     --entry-focus-shadow: var(--entry-focus-border);
