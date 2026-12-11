@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 )
 
+const DefaultID = "default"
+
 //go:embed catalog.json
 var catalogJSON []byte
 
@@ -36,4 +38,18 @@ func Catalog() ([]Theme, error) {
 		return nil, err
 	}
 	return themes, nil
+}
+
+// IDs lists all theme IDs, including the built-in default.
+func IDs() ([]string, error) {
+	catalog, err := Catalog()
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]string, 1, len(catalog)+1)
+	ids[0] = DefaultID
+	for _, theme := range catalog {
+		ids = append(ids, theme.ID)
+	}
+	return ids, nil
 }

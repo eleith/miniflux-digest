@@ -18,7 +18,7 @@ type interpolatingParser struct {
 	koanf.Parser
 }
 
-var configInterpolationSections = []string{"miniflux", "smtp", "ai", "digests"}
+var configInterpolationSections = []string{"miniflux", "smtp", "ai", "ui", "digests"}
 
 func (p interpolatingParser) Unmarshal(data []byte) (map[string]any, error) {
 	parsed, err := p.Parser.Unmarshal(data)

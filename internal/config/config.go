@@ -4,8 +4,10 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
+	"miniflux-digest/internal/themes"
 	"miniflux-digest/internal/utils"
 
 	"github.com/go-playground/validator/v10"
@@ -95,11 +97,16 @@ func (c ConfigAI) EffectiveModel() string {
 	return c.Model
 }
 
+type ConfigUI struct {
+	Theme string `koanf:"theme" validate:"omitempty,known_theme"`
+}
+
 type Config struct {
 	Miniflux ConfigMiniflux `koanf:"miniflux"`
 	Smtp     ConfigSmtp     `koanf:"smtp"`
 	Digests  []ConfigDigest `koanf:"digests" validate:"min=1,dive"`
 	AI       ConfigAI       `koanf:"ai"`
+	UI       ConfigUI       `koanf:"ui"`
 }
 
 func (c *Config) Validate() error {
@@ -115,6 +122,16 @@ func (c *Config) Validate() error {
 		return IsValidGocronSchedule(fl.Field().String())
 	}); err != nil {
 		return fmt.Errorf("failed to register gocron validator: %w", err)
+	}
+
+	themeIDs, err := themes.IDs()
+	if err != nil {
+		return fmt.Errorf("load digest themes: %w", err)
+	}
+	if err := validate.RegisterValidation("known_theme", func(fl validator.FieldLevel) bool {
+		return slices.Contains(themeIDs, fl.Field().String())
+	}); err != nil {
+		return fmt.Errorf("failed to register UI theme validator: %w", err)
 	}
 
 	validate.RegisterStructValidation(func(sl validator.StructLevel) {
@@ -164,7 +181,7 @@ func (c *Config) Validate() error {
 		}
 	}, Config{})
 
-	err := validate.Struct(c)
+	err = validate.Struct(c)
 	if err == nil {
 		return nil
 	}
@@ -218,6 +235,9 @@ func Load(path string) (*Config, error) {
 	// Apply defaults
 	if cfg.Smtp.Port == 0 {
 		cfg.Smtp.Port = 587
+	}
+	if cfg.UI.Theme == "" {
+		cfg.UI.Theme = themes.DefaultID
 	}
 
 	for i := range cfg.Digests {

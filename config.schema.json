@@ -94,6 +94,29 @@
         }
       ]
     },
+    "ui": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "theme": {
+          "description": "App-wide theme ID for web digests. Omit it to use the default theme.",
+          "default": "default",
+          "anyOf": [
+            { "enum": [
+              "default",
+              "clay-amber", "clay-ember", "clay-fern", "clay-glacier", "clay-indigo", "clay-plum", "clay-rose", "clay-teal",
+              "dusk-amber", "dusk-ember", "dusk-fern", "dusk-glacier", "dusk-indigo", "dusk-plum", "dusk-rose", "dusk-teal",
+              "ink-amber", "ink-ember", "ink-fern", "ink-glacier", "ink-indigo", "ink-plum", "ink-rose", "ink-teal",
+              "moss-amber", "moss-ember", "moss-fern", "moss-glacier", "moss-indigo", "moss-plum", "moss-rose", "moss-teal",
+              "paper-amber", "paper-ember", "paper-fern", "paper-glacier", "paper-indigo", "paper-plum", "paper-rose", "paper-teal",
+              "slate-amber", "slate-ember", "slate-fern", "slate-glacier", "slate-indigo", "slate-plum", "slate-rose", "slate-teal"
+            ] },
+            { "enum": ["", null] },
+            { "$ref": "#/definitions/environmentVariable" }
+          ]
+        }
+      }
+    },
     "digests": {
       "type": "array",
       "minItems": 1,
