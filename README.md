@@ -49,6 +49,7 @@ Let the feeds come to you. Not the other way around.
 
 - [Configuration](docs/config.md)
 - [Screenshots](docs/screenshots.md)
+- [Themes](docs/themes.md)
 - [Development](docs/development.md)
 - [Testing](docs/testing.md)
 - [Philosophy](docs/philosophy.md)

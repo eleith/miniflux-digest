@@ -11,7 +11,7 @@
     <meta property="og:image" content="{{.DigestHost}}/static/images/opengraph.png">
     <link rel="icon" type="image/png" href="{{.DigestHost}}/static/images/favicon.png">
     <style>
-        {{include "static/style.css"}}{{themeCSS}}
+        {{digestCSS}}
     </style>
 </head>
 <body data-digest-date="{{.GeneratedDate.Format "2006-01-02"}}"{{if .ReadStatePrefix}} data-read-state-prefix="{{.ReadStatePrefix}}"{{end}}>

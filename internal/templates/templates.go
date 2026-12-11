@@ -28,12 +28,12 @@ type DigestTemplates struct {
 }
 
 func NewDigestTemplates(themeID string) (DigestTemplates, error) {
-	css, err := themeStylesheet(themeID)
+	css, err := digestStylesheet(themeID)
 	if err != nil {
 		return DigestTemplates{}, err
 	}
 	funcs := maps.Clone(TemplateFuncs)
-	funcs["themeCSS"] = func() htmlTemplate.CSS { return css }
+	funcs["digestCSS"] = func() htmlTemplate.CSS { return css }
 	const overview = "overview.gohtml"
 	const grouped = "grouped-entries.gohtml"
 	pages, err := htmlTemplate.New(overview).Funcs(funcs).ParseFS(embedFS, overview, grouped)

@@ -1,0 +1,62 @@
+<!doctype html>
+<!-- Saved from /preview/themes. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Miniflux Digest themes</title>
+<style>
+:root { color-scheme: light dark; }
+body { margin: 0; font: 100%/1.5 system-ui, sans-serif; }
+main { max-width: 65rem; margin: auto; padding: 1.25rem; }
+nav ul { display: flex; flex-wrap: wrap; gap: .5rem 1rem; list-style: none; margin: 0; padding: 0; }
+nav a { color: inherit; }
+.family-name { text-transform: capitalize; }
+h2 { margin-top: 2rem; }
+h3 { margin-bottom: .5rem; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: .75rem; }
+.sample { background: var(--background-color); color: var(--entry-content-text-color, var(--text-color)); border: 1px solid var(--entry-border-color); padding: .75rem; border-radius: .5rem; }
+.sample h4 { margin: 0 0 .5rem; color: var(--entry-meta-text-color); }
+.card { background: var(--entry-background); border: 1px solid var(--entry-border-color); border-radius: .35rem; margin: .5rem 0; padding: .55rem .7rem; }
+.card p { margin: .25rem 0 0; }
+.open { background: var(--entry-open-background); }
+.active { background: var(--entry-active-background); border: 2px solid var(--entry-active-border); }
+.title { color: var(--entry-link-color); font-weight: 650; }
+.meta { color: var(--entry-meta-text-color); font-size: .875rem; }
+.visited { color: var(--entry-visited-link-color, var(--entry-link-color)); text-decoration: underline; }
+.focus { border: 2px solid var(--entry-focus-border); background: var(--entry-link-focus-background); border-radius: .25rem; padding-inline: .25rem; }
+</style>
+</head>
+<body>
+<main>
+<h1>Miniflux Digest themes</h1>
+<p>Same digest, different paint. Set <code>ui.theme</code> to a name below. Your browser picks the light or dark version.</p>
+<nav aria-label="Theme families">
+<ul role="list">
+{{- range .}}
+<li><a class="family-name" href="#family-{{.ID}}">{{.ID}}</a></li>
+{{- end}}
+</ul>
+</nav>
+{{- range .}}
+<section aria-labelledby="family-{{.ID}}">
+<h2 class="family-name" id="family-{{.ID}}">{{.ID}}</h2>
+{{- range .Themes}}
+<h3 id="{{.ID}}"><code>{{.ID}}</code></h3>
+<div class="pair">
+{{- range .Modes}}
+<div class="sample" style="{{.CSS}}">
+<h4>{{.Name}} mode</h4>
+<div class="card"><span class="title">Library reopening</span><div class="meta">3 entries · 2 feeds</div></div>
+<div class="card open"><span class="title">Meteor shower viewing</span><p>Look for a clear sky after midnight.</p></div>
+<div class="card active"><span class="title">Weather satellite sends first images</span><div class="meta">Active article</div></div>
+<div class="card"><span class="meta">Viewed · Science Weekly</span> · <span class="visited">Visited link</span> · <span class="title focus">Focus ring</span></div>
+</div>
+{{- end}}
+</div>
+{{- end}}
+</section>
+{{- end}}
+</main>
+</body>
+</html>

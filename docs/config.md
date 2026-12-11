@@ -38,7 +38,7 @@ These settings apply to all digests that use `view: ai`.
 
 ## Appearance (`ui`)
 
-Set `ui.theme` to choose one palette for all digests, such as `moss-teal`. Omit it or use `default` to keep the original look. The schema offers completion for all theme names, and the browser follows the reader's light or dark system preference.
+Set `ui.theme` to choose one palette for all digests, such as `moss-teal`. See [Themes](themes.md) for a side-by-side preview. Omit it or use `default` to keep the original look. The schema offers completion for all theme names, and the browser follows the reader's light or dark system preference.
 
 Restart the app after changing the theme. It applies to newly generated pages and HTML email attachments. Saved archives keep their original look unless regenerated.
 
