@@ -4,6 +4,10 @@
 
 Miniflux digests, an antidote to my doom scrolling.
 
+![Digest overview showing topic cards with story previews and entry counts](docs/images/overview.png)
+
+[More screenshots](docs/screenshots.md)
+
 [![ghcr build](https://github.com/eleith/miniflux-digest/actions/workflows/build.yml/badge.svg)](https://github.com/eleith/miniflux-digest/actions/workflows/build.yml)
 
 ### Overview
