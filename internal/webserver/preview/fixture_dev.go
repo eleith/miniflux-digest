@@ -64,7 +64,7 @@ func loadFixture(text string) (*models.OverviewTemplateData, error) {
 		return nil, err
 	}
 	revision := sha256.Sum256([]byte(text))
-	data.ReadStatePrefix = fmt.Sprintf("preview:%x:", revision[:8])
+	data.VisitStatePrefix = fmt.Sprintf("preview:%x:", revision[:8])
 	return data, nil
 }
 

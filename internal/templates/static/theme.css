@@ -53,8 +53,7 @@ a.entry-link:visited {
     color: var(--entry-visited-link-color);
 }
 
-a.entry-link:focus,
-.mark-as-read-button:focus-visible {
+a.entry-link:focus {
     outline-color: var(--entry-focus-border);
 }
 

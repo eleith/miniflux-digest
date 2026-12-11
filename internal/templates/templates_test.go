@@ -51,7 +51,6 @@ func TestArchiveTemplateExecution(t *testing.T) {
 		`<section class="entry" data-entry-id="1">`,
 		`<details class="entry">`,
 		`First article`,
-		`<span class="entry-viewed-label">Viewed</span>`,
 	} {
 		if !strings.Contains(section, want) {
 			t.Errorf("topic section missing %q", want)
@@ -131,14 +130,11 @@ func TestOverviewTemplateExecution(t *testing.T) {
 	if err := pages.Overview.Execute(&buf, data); err != nil {
 		t.Fatalf("Failed to execute OverviewTemplate: %v", err)
 	}
-	_, cards, ok := strings.Cut(mainContent(t, buf.String()), `data-slug="category-a">`)
-	if !ok {
-		t.Fatal("overview missing Category A card")
+	cards := strings.Split(mainContent(t, buf.String()), `<section class="entry">`)
+	if len(cards) != 3 {
+		t.Fatalf("expected 2 overview cards, got %d", len(cards)-1)
 	}
-	cardA, cardB, ok := strings.Cut(cards, `data-slug="category-b">`)
-	if !ok {
-		t.Fatal("overview missing Category B card")
-	}
+	cardA, cardB := cards[1], cards[2]
 	for _, want := range []string{
 		`<ul class="story-preview" role="list">`,
 		`<li>A &amp; &lt;B&gt;</li>`,
@@ -151,30 +147,31 @@ func TestOverviewTemplateExecution(t *testing.T) {
 		}
 	}
 	for _, card := range []struct {
-		markup string
-		id     string
-		slug   string
-		title  string
+		markup      string
+		slug        string
+		title       string
+		wantPreview bool
 	}{
-		{cardA, "0", "category-a", "Category A"},
-		{cardB, "1", "category-b", "Category B"},
+		{cardA, "category-a", "Category A", true},
+		{cardB, "category-b", "Category B", false},
 	} {
-		topicID := "topic-" + card.id
 		header, footer, hasFooter := strings.Cut(card.markup, `<div class="entry-meta">`)
-		heading := regexp.MustCompile(`<h3 class="entry-card-title" id="` + topicID + `">\s*<a href="digests/` + card.slug + `\.html" class="entry-link entry-card-link">` + card.title + `</a>\s*</h3>`)
-		button := `<button type="button" class="mark-as-read-button" id="read-action-` + card.id + `" aria-labelledby="read-action-` + card.id + ` ` + topicID + `">Mark as read</button>`
-		if strings.Contains(card.markup, "<summary") || !hasFooter || !strings.Contains(header, `class="entry-card-header"`) || !heading.MatchString(header) || !strings.Contains(footer, button) {
-			t.Errorf("%s card must have a topic link in its header and a separate labelled read button in its footer", card.title)
+		heading := regexp.MustCompile(`<h3 class="entry-card-title">\s*<a href="digests/` + card.slug + `\.html" class="entry-link entry-card-link">` + card.title + `</a>\s*</h3>`)
+		if strings.Contains(card.markup, "<summary") || !hasFooter || !strings.Contains(header, `class="entry-card-header"`) || !heading.MatchString(header) {
+			t.Errorf("%s card must have a topic link in its header and a separate footer", card.title)
 		}
-		if card.id == "0" && !strings.Contains(header, `class="story-preview"`) {
-			t.Error("Category A story preview must be inside the card header")
+		if strings.Contains(footer, "<button") || strings.Contains(footer, "<a ") {
+			t.Errorf("%s card footer must not contain controls", card.title)
+		}
+		if strings.Contains(header, `class="story-preview"`) != card.wantPreview {
+			t.Errorf("%s card has unexpected story preview markup", card.title)
 		}
 	}
 	if !strings.Contains(cardB, `<div class="entry-meta-tab">1 feed</div>`) {
 		t.Error("Category B card missing its feed count")
 	}
-	if strings.Contains(cardB, `class="story-preview"`) || strings.Contains(cardB, `stories</div>`) {
-		t.Error("Category B card should not show a preview or story count")
+	if strings.Contains(cardB, `stories</div>`) {
+		t.Error("Category B card should not show a story count")
 	}
 }
 

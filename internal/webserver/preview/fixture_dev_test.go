@@ -82,5 +82,5 @@ func TestFixtureEditResetsPreviewReadState(t *testing.T) {
 	require.NoError(t, err)
 	after, err := loadFixture(date + "topics:\n  - title: City Life\n")
 	require.NoError(t, err)
-	require.NotEqual(t, before.ReadStatePrefix, after.ReadStatePrefix)
+	require.NotEqual(t, before.VisitStatePrefix, after.VisitStatePrefix)
 }

@@ -75,6 +75,14 @@ section.entry {
     border: 1px solid var(--entry-border-color);
 }
 
+section.entry:not(.visited, .active) {
+    border-color: color-mix(in srgb, var(--entry-border-color), var(--entry-focus-border) 65%);
+}
+
+section.entry.visited:not(.active, :focus-within) {
+    border-style: dotted;
+}
+
 section.entry:focus-within {
     box-shadow: 0 0 0 3px var(--entry-focus-shadow);
     border-color: var(--entry-focus-border);
@@ -160,24 +168,14 @@ section.entry.active {
     background-color: var(--entry-active-background);
 }
 
-section.entry.viewed:not(.active) {
+section.entry.visited {
     --entry-link-color: var(--entry-meta-text-color);
     --entry-visited-link-color: var(--entry-meta-text-color);
     --entry-summary-color: var(--entry-meta-text-color);
 }
 
-section.entry.viewed:not(.active) .entry-card-title,
-.entry-meta :is(.entry-link, .mark-as-read-button) {
+.entry-meta .entry-link {
     text-decoration: underline;
-}
-
-.entry-viewed-label {
-    display: none;
-    margin-inline-start: 0.5rem;
-}
-
-section.entry.viewed:not(.active) .entry-viewed-label {
-    display: inline;
 }
 
 .entry-meta {
@@ -257,33 +255,21 @@ section.entry:not(.active) .feed-icon {
     padding: 2rem;
 }
 
-a.entry-link,
-.mark-as-read-button {
+a.entry-link {
     color: var(--entry-link-color);
     text-decoration: none;
-}
-
-.mark-as-read-button {
-    background: none;
-    border: 1px solid transparent;
-    border-radius: 0.25rem;
-    padding: 0 0.2rem;
-    font: inherit;
-    cursor: pointer;
 }
 
 @media (hover: hover) and (pointer: fine) {
     .entry-card-header:hover,
     summary.entry:hover,
-    .topic-section > summary:hover,
-    .mark-as-read-button:hover {
+    .topic-section > summary:hover {
         background-color: var(--entry-hover-background);
         border-color: var(--entry-focus-border);
     }
 }
 
-a.entry-link:focus,
-.mark-as-read-button:focus-visible {
+a.entry-link:focus {
     outline: 2px solid var(--entry-link-color);
     outline-offset: 2px;
     border-radius: 0.25rem;

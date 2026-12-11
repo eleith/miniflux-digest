@@ -9,11 +9,11 @@ func (d *OverviewTemplateData) GroupedPages() []GroupedDigestPageData {
 	pages := make([]GroupedDigestPageData, 0, len(d.PrimaryGroups))
 	for _, group := range d.PrimaryGroups {
 		page := GroupedDigestPageData{
-			PrimaryGroup:    group,
-			GeneratedDate:   d.GeneratedDate,
-			TotalFeeds:      group.TotalFeeds,
-			DigestHost:      d.DigestHost,
-			ReadStatePrefix: d.ReadStatePrefix,
+			PrimaryGroup:     group,
+			GeneratedDate:    d.GeneratedDate,
+			TotalFeeds:       group.TotalFeeds,
+			DigestHost:       d.DigestHost,
+			VisitStatePrefix: d.VisitStatePrefix,
 		}
 		includedFeedIcons := make(map[int64]bool)
 		for _, subgroup := range group.SubGroups {

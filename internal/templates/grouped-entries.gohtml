@@ -23,7 +23,7 @@
 	</style>
 </head>
 
-<body{{if .ReadStatePrefix}} data-read-state-prefix="{{.ReadStatePrefix}}"{{end}}>
+<body{{if .VisitStatePrefix}} data-visit-state-prefix="{{.VisitStatePrefix}}"{{end}}>
 	<main class="container">
 		<section class="header">
 			<h1 class="title">{{.PrimaryGroup.Title}}</h1>
@@ -54,7 +54,7 @@
                     <div class="entry-meta-tab-feed-title">{{.FeedTitle}}</div>
                 </div>
                 <div class="entry-meta-tab" style="margin-left: auto;">
-                    {{.Date.Format "Jan 2"}}<span class="entry-viewed-label">Viewed</span>
+                    {{.Date.Format "Jan 2"}}
                 </div>
                 <div class="entry-meta-tab">
                     <a href="{{.URL}}" target="_blank" rel="noopener noreferrer" class="entry-link"
@@ -81,6 +81,7 @@
 	</main>
 
 	<script>
+		{{include "static/visits.js"}}
 		{{include "static/grouped-entries.js"}}
 	</script>
 </body>

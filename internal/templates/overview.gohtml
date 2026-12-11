@@ -14,7 +14,7 @@
         {{digestCSS}}
     </style>
 </head>
-<body data-digest-date="{{.GeneratedDate.Format "2006-01-02"}}"{{if .ReadStatePrefix}} data-read-state-prefix="{{.ReadStatePrefix}}"{{end}}>
+<body{{if .VisitStatePrefix}} data-visit-state-prefix="{{.VisitStatePrefix}}"{{end}}>
     <main class="container">
         <section class="header">
             <h1 class="title">Miniflux Digest Overview</h1>
@@ -27,10 +27,10 @@
 
         <section class="grouped-digests">
             <h2 class="group-entries-title">Grouped Digests</h2>
-            {{range $index, $group := .PrimaryGroups}}
-                <section class="entry" data-slug="{{.Slug}}">
+            {{range .PrimaryGroups}}
+                <section class="entry">
                     <div class="entry-card-header">
-                        <h3 class="entry-card-title" id="topic-{{$index}}">
+                        <h3 class="entry-card-title">
                             <a href="digests/{{.Slug}}.html" class="entry-link entry-card-link">{{.Title}}</a>
                         </h3>
                         {{with .StoryPreview}}
@@ -47,14 +47,14 @@
                         {{with .StoryPreview}}
                         <div class="entry-meta-tab">{{.TotalStories}} {{if eq .TotalStories 1}}story{{else}}stories{{end}}</div>
                         {{end}}
-                        <div class="entry-meta-tab" style="margin-left: auto;">
-                            <button type="button" class="mark-as-read-button" id="read-action-{{$index}}" aria-labelledby="read-action-{{$index}} topic-{{$index}}">Mark as read</button>
-                        </div>
                     </div>
                 </section>
             {{end}}
         </section>
     </main>
-    <script>{{include "static/overview.js"}}</script>
+    <script>
+        {{include "static/visits.js"}}
+        {{include "static/overview.js"}}
+    </script>
 </body>
 </html>

@@ -1,32 +1,22 @@
 document.addEventListener('DOMContentLoaded', () => {
-    const {readStatePrefix = ''} = document.body.dataset;
-    const localStorageKey = `${readStatePrefix}readMinifluxEntryIDs`;
-
-    const getReadEntryIDs = () => {
-        const ids = localStorage.getItem(localStorageKey);
-        return ids ? JSON.parse(ids) : [];
-    };
-
-    const addReadEntryID = (id) => {
-        const ids = getReadEntryIDs();
-        if (!ids.includes(id)) {
-            ids.push(id);
-            localStorage.setItem(localStorageKey, JSON.stringify(ids));
-        }
-    };
-
-    const removeReadEntryID = (id) => {
-        let ids = getReadEntryIDs();
-        ids = ids.filter(i => i !== id);
-        localStorage.setItem(localStorageKey, JSON.stringify(ids));
-    };
-
-    const entries = Array.from(document.querySelectorAll('section.entry'));
+    const history = visitHistory('entries');
+    const entries = Array.from(document.querySelectorAll('section.entry[data-entry-id]'));
     let activeEntry = null;
     let lastActiveIndex = -1;
-    let markAsReadTimer = null;
-    let focusTimer = null;
     let lastScrollY = window.scrollY;
+
+    visitHistory('topics').add(window.location.pathname);
+
+    function showVisits() {
+        entries.forEach(entry => {
+            showVisit(entry, entry.querySelector('summary.entry'), history.has(entry.dataset.entryId));
+        });
+    }
+
+    function markEntryVisited(entry) {
+        history.add(entry.dataset.entryId);
+        showVisit(entry, entry.querySelector('summary.entry'), true);
+    }
 
     function isEntryInReadingOrder(entry) {
         return !entry.classList.contains('entry-hidden') && !entry.closest('details.topic-section:not([open])');
@@ -36,47 +26,21 @@ document.addEventListener('DOMContentLoaded', () => {
         return entries.filter(isEntryInReadingOrder);
     }
 
-    function markAsRead(entry) {
-        const readableEntries = getReadableEntries();
-        const entryIndex = readableEntries.indexOf(entry);
-        for (let i = 0; i < entryIndex; i++) {
-            readableEntries[i].classList.add('viewed');
-            addReadEntryID(readableEntries[i].dataset.entryId);
-        }
-    }
-
     function setActiveEntry(entry, preventScroll = false) {
-        clearTimeout(markAsReadTimer);
-
-        if (activeEntry) {
-            activeEntry.classList.remove('active');
-        }
-
+        activeEntry?.classList.remove('active');
         activeEntry = entry;
+        if (!entry) return;
 
-        if (activeEntry) {
-            lastActiveIndex = entries.indexOf(activeEntry);
-            activeEntry.classList.add('viewed'); // Mark as viewed immediately
-            addReadEntryID(activeEntry.dataset.entryId);
-            activeEntry.classList.add('active');
-            if (!preventScroll) { // Only focus if not preventing scroll
-                activeEntry.querySelector('summary')?.focus();
-            }
-
-            // Mark previous entries as read after a delay
-            markAsReadTimer = setTimeout(() => {
-                markAsRead(activeEntry);
-            }, 1000);
-        }
+        lastActiveIndex = entries.indexOf(entry);
+        entry.classList.add('active');
+        if (!preventScroll) entry.querySelector('summary')?.focus();
     }
 
     function navigate(direction) {
         if (direction === 'first' || direction === 'last' || lastActiveIndex < 0) {
             const readableEntries = getReadableEntries();
-            if (readableEntries.length > 0) {
-                const index = direction === 'last' ? readableEntries.length - 1 : 0;
-                setActiveEntry(readableEntries[index]);
-            }
+            const index = direction === 'last' ? readableEntries.length - 1 : 0;
+            if (readableEntries.length > 0) setActiveEntry(readableEntries[index]);
             return;
         }
 
@@ -89,33 +53,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    const observer = new IntersectionObserver((intersectionEntries) => {
-        const scrollDirection = window.scrollY > lastScrollY ? 'down' : 'up';
+    const observer = new IntersectionObserver(() => {
+        const scrolledDown = window.scrollY > lastScrollY;
         lastScrollY = window.scrollY;
+        if (!scrolledDown) return;
 
-        // Mark entries as viewed when they scroll out of view
-        intersectionEntries.forEach(intersectionEntry => {
-            const {
-                target,
-                isIntersecting,
-                boundingClientRect
-            } = intersectionEntry;
-            if (isEntryInReadingOrder(target) && scrollDirection === 'down' && !isIntersecting && boundingClientRect.top < 0) {
-                target.classList.add('viewed');
-            }
-        });
-
-        // If we are scrolling up, do nothing with focus.
-        if (scrollDirection === 'up') {
-            return;
-        }
-
-        // Check if the active entry is still visible. If so, do nothing.
         if (activeEntry && isEntryInReadingOrder(activeEntry)) {
             const rect = activeEntry.getBoundingClientRect();
-            if (rect.bottom > 0 && rect.top < window.innerHeight) {
-                return;
-            }
+            if (rect.bottom > 0 && rect.top < window.innerHeight) return;
         }
 
         for (let i = lastActiveIndex + 1; i < entries.length; i++) {
@@ -128,12 +73,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
         }
-
-    }, {
-        threshold: 0.0,
     });
 
-    entries.forEach(entry => observer.observe(entry));
+    entries.forEach(entry => {
+        observer.observe(entry);
+        entry.querySelector('details.entry').addEventListener('toggle', event => {
+            if (event.currentTarget.open) markEntryVisited(entry);
+        });
+    });
     document.querySelectorAll('details.topic-section').forEach(section => {
         section.addEventListener('toggle', () => {
             if (!section.open && activeEntry && section.contains(activeEntry)) {
@@ -142,58 +89,59 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Restore read state from localStorage on page load
-    const readEntryIDsOnLoad = getReadEntryIDs();
-    entries.forEach(entry => {
-        const entryId = entry.dataset.entryId;
-        if (entryId && readEntryIDsOnLoad.includes(entryId)) {
-            entry.classList.add('viewed');
-        }
-    });
+    showVisits();
+    window.addEventListener('pageshow', showVisits);
+    window.addEventListener('storage', showVisits);
+    setActiveEntry(getReadableEntries()[0]);
 
-    if (entries.length) {
-        setActiveEntry(getReadableEntries()[0]);
+    function handleEntryClick(event) {
+        if (event.defaultPrevented || (event.type === 'auxclick' && event.button !== 1)) return;
+        const entry = event.target.closest('section.entry[data-entry-id]');
+        if (!entry) return;
+
+        if (event.target.closest('a[href]')) markEntryVisited(entry);
+        if (event.type === 'click' && entry !== activeEntry) setActiveEntry(entry);
     }
 
-    document.addEventListener('click', (event) => {
-        const target = event.target;
-        const entry = target.closest('section.entry');
+    document.addEventListener('click', handleEntryClick);
+    document.addEventListener('auxclick', handleEntryClick);
 
-        if (entry && entry !== activeEntry) {
-            setActiveEntry(entry);
+    function openActiveLink(attribute) {
+        if (activeEntry && isEntryInReadingOrder(activeEntry)) {
+            activeEntry.querySelector(`a[${attribute}]`)?.click();
         }
-    });
+    }
 
-    document.addEventListener('keydown', (event) => {
-        if (['j', 'k', 'v', 'D', 'U', 'V'].includes(event.key)) {
-            event.preventDefault();
+    document.addEventListener('keydown', event => {
+        if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+        if (event.target.isContentEditable || event.target.closest?.('input, textarea, select')) return;
+        if (event.repeat && (event.key === 'v' || event.key === 'V')) return;
 
-            switch (event.key) {
-                case 'j':
-                    navigate('next');
-                    break;
-                case 'k':
-                    navigate('prev');
-                    break;
-                case 'U':
-                    navigate('last');
-                    break;
-                case 'D':
-                    navigate('first');
-                    break;
-                case 'V':
-                    if (activeEntry && isEntryInReadingOrder(activeEntry)) {
-                        const link = activeEntry.querySelector('a[data-link-internal]');
-                        if (link && link.href) window.open(link.href, '_blank');
-                    }
-                    break;
-                case 'v':
-                    if (activeEntry && isEntryInReadingOrder(activeEntry)) {
-                        const link = activeEntry.querySelector('a[data-link-external]');
-                        if (link && link.href) window.open(link.href, '_blank');
-                    }
-                    break;
-            }
+        switch (event.key) {
+            case 'j':
+                event.preventDefault();
+                navigate('next');
+                break;
+            case 'k':
+                event.preventDefault();
+                navigate('prev');
+                break;
+            case 'U':
+                event.preventDefault();
+                navigate('last');
+                break;
+            case 'D':
+                event.preventDefault();
+                navigate('first');
+                break;
+            case 'V':
+                event.preventDefault();
+                openActiveLink('data-link-internal');
+                break;
+            case 'v':
+                event.preventDefault();
+                openActiveLink('data-link-external');
+                break;
         }
     });
 });

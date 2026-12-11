@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"miniflux-digest/internal/themes"
@@ -17,6 +18,7 @@ import (
 
 func TestDevServerServesFixtureAlongsideNormalRoutes(t *testing.T) {
 	mux := webserver.SetupServer(t.TempDir(), "")
+	var overviewPrefix string
 	for _, test := range []struct {
 		path         string
 		code         int
@@ -38,7 +40,14 @@ func TestDevServerServesFixtureAlongsideNormalRoutes(t *testing.T) {
 			require.Contains(t, response.Body.String(), want, test.path)
 		}
 		if test.cacheControl == "no-store" {
-			require.Contains(t, response.Body.String(), `data-read-state-prefix="preview:`, test.path)
+			_, attribute, found := strings.Cut(response.Body.String(), `data-visit-state-prefix="`)
+			require.True(t, found, "missing visit state prefix on %s", test.path)
+			prefix, _, _ := strings.Cut(attribute, `"`)
+			require.True(t, strings.HasPrefix(prefix, "preview:"), test.path)
+			if test.path == "/preview/" {
+				overviewPrefix = prefix
+			}
+			require.Equal(t, overviewPrefix, prefix, test.path)
 			require.NotContains(t, response.Body.String(), "color-scheme: light;", test.path)
 		}
 	}
