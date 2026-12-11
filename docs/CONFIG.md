@@ -36,6 +36,14 @@ These settings apply to all digests that use `view: ai`.
 | `model` | String | `gemini-3.5-flash-lite` | Gemini model ID. |
 | `thinking_level` | String | Model default | One of `minimal`, `low`, `medium`, `high`, or `xhigh`, if supported by the model. Flash-Lite does not support `xhigh`; Hydrogen does not support `minimal`. |
 
+## Appearance (`ui`)
+
+Set `ui.theme` to choose one palette for all digests, such as `moss-teal`. Omit it or use `default` to keep the original look. The schema offers completion for all theme names, and the browser follows the reader's light or dark system preference.
+
+Restart the app after changing the theme. It applies to newly generated pages and HTML email attachments. Saved archives keep their original look unless regenerated.
+
+If you used the top-level `ui:` key to hold a YAML anchor, rename the key but leave the anchor and its aliases unchanged.
+
 ## Digests (`digests`)
 
 Define at least one digest. First match wins; put any unfiltered digest last.

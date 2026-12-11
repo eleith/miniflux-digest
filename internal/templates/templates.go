@@ -9,7 +9,6 @@ import (
 	textTemplate "text/template"
 
 	"miniflux-digest/internal/models"
-	"miniflux-digest/internal/themes"
 )
 
 type EmailTemplateData struct {
@@ -21,11 +20,7 @@ type EmailTemplateData struct {
 //go:embed *.gohtml *.gotxt
 var embedFS embed.FS
 
-var (
-	ArchiveTemplate  *htmlTemplate.Template
-	OverviewTemplate *htmlTemplate.Template
-	EmailTemplate    *textTemplate.Template
-)
+var EmailTemplate *textTemplate.Template
 
 type DigestTemplates struct {
 	Overview *htmlTemplate.Template
@@ -49,16 +44,10 @@ func NewDigestTemplates(themeID string) (DigestTemplates, error) {
 }
 
 func init() {
-	pages, err := NewDigestTemplates(themes.DefaultID)
-	if err != nil {
-		log.Fatalf("Error initializing digest templates: %v", err)
-	}
-	ArchiveTemplate = pages.Grouped
-	OverviewTemplate = pages.Overview
-
 	const email = "email.gotxt"
-	EmailTemplate, err = textTemplate.New(email).Funcs(TemplateFuncs).ParseFS(embedFS, email)
+	page, err := textTemplate.New(email).Funcs(TemplateFuncs).ParseFS(embedFS, email)
 	if err != nil {
 		log.Fatalf("Error parsing email template: %v", err)
 	}
+	EmailTemplate = page
 }

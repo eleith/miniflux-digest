@@ -11,17 +11,12 @@ import (
 	"miniflux-digest/internal/testutil"
 )
 
-func TestTemplates(t *testing.T) {
-	if ArchiveTemplate == nil {
-		t.Error("ArchiveTemplate should not be nil")
-	}
-
-	if EmailTemplate == nil {
-		t.Error("EmailTemplate should not be nil")
-	}
-}
-
 func TestArchiveTemplateExecution(t *testing.T) {
+	pages, err := NewDigestTemplates("")
+	if err != nil {
+		t.Fatal(err)
+	}
+
 	mockSubGroup := &models.EntryGroup{
 		Title: "Test SubGroup Title",
 		Entries: []*models.Entry{
@@ -44,7 +39,7 @@ func TestArchiveTemplateExecution(t *testing.T) {
 	}
 
 	var buf bytes.Buffer
-	if err := ArchiveTemplate.Execute(&buf, data); err != nil {
+	if err := pages.Grouped.Execute(&buf, data); err != nil {
 		t.Fatalf("Failed to execute ArchiveTemplate: %v", err)
 	}
 	_, section, ok := strings.Cut(mainContent(t, buf.String()), `<details class="topic-section" open>`)
@@ -105,6 +100,11 @@ func TestEmailTemplateExecution(t *testing.T) {
 }
 
 func TestOverviewTemplateExecution(t *testing.T) {
+	pages, err := NewDigestTemplates("")
+	if err != nil {
+		t.Fatal(err)
+	}
+
 	data := models.OverviewTemplateData{
 		Entries:       testutil.NewMockEntries(),
 		GeneratedDate: time.Now(),
@@ -128,7 +128,7 @@ func TestOverviewTemplateExecution(t *testing.T) {
 	}
 
 	var buf bytes.Buffer
-	if err := OverviewTemplate.Execute(&buf, data); err != nil {
+	if err := pages.Overview.Execute(&buf, data); err != nil {
 		t.Fatalf("Failed to execute OverviewTemplate: %v", err)
 	}
 	_, cards, ok := strings.Cut(mainContent(t, buf.String()), `data-slug="category-a">`)

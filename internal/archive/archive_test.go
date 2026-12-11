@@ -16,7 +16,9 @@ import (
 )
 
 func TestGetHTML(t *testing.T) {
-	archiveService := NewArchiveService(t.TempDir(), templates.OverviewTemplate, templates.ArchiveTemplate)
+	pages, err := templates.NewDigestTemplates("")
+	require.NoError(t, err)
+	archiveService := NewArchiveService(t.TempDir(), pages.Grouped, pages.Overview)
 
 	mockSubGroup := &models.EntryGroup{
 		Title:   "Test SubGroup Title",
@@ -35,7 +37,7 @@ func TestGetHTML(t *testing.T) {
 		FeedIcons:    testutil.NewMockFeedIcons(),
 	}
 
-	html, err := archiveService.getHTML(templates.ArchiveTemplate, &data, true)
+	html, err := archiveService.getHTML(pages.Grouped, &data, true)
 	if err != nil {
 		t.Fatalf("getHTML failed: %v", err)
 	}
@@ -46,7 +48,7 @@ func TestGetHTML(t *testing.T) {
 
 func TestMakeArchiveFile(t *testing.T) {
 	tempDir := t.TempDir()
-	archiveService := NewArchiveService(tempDir, templates.OverviewTemplate, templates.ArchiveTemplate)
+	archiveService := NewArchiveService(tempDir, nil, nil)
 
 	mockSubGroup := &models.EntryGroup{
 		Title:   "Test SubGroup Title",
@@ -80,7 +82,7 @@ func TestMakeArchiveFile(t *testing.T) {
 
 func TestCleanArchive(t *testing.T) {
 	tempDir := t.TempDir()
-	archiveService := NewArchiveService(tempDir, templates.OverviewTemplate, templates.ArchiveTemplate)
+	archiveService := NewArchiveService(tempDir, nil, nil)
 
 	oldDirName := time.Now().Add(-48 * time.Hour).Format("2006-01-02")
 	oldDirPath := filepath.Join(tempDir, oldDirName)

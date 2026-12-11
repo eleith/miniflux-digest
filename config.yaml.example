@@ -16,6 +16,9 @@ ai:
   model: "gemini-3.5-flash-lite"
   # thinking_level: low  # Omit to use the model's default.
 
+ui:
+  theme: default  # Pick a theme with editor completion, e.g. moss-teal.
+
 digests:
   - title: "Daily Tech"
     schedule: "0 8 * * *"

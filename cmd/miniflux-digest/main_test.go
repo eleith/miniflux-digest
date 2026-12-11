@@ -14,6 +14,8 @@ import (
 	"miniflux-digest/internal/email"
 	"miniflux-digest/internal/models"
 	"miniflux-digest/internal/webserver"
+
+	"github.com/stretchr/testify/require"
 )
 
 func setupTestArchive(t *testing.T) string {
@@ -205,7 +207,7 @@ func TestInitServices(t *testing.T) {
 		},
 	}
 
-	app, err := initServices(cfg)
+	app, err := initServices(cfg, t.TempDir())
 	if err != nil {
 		t.Fatalf("initServices returned an unexpected error: %v", err)
 	}
@@ -238,6 +240,52 @@ func TestInitServices(t *testing.T) {
 	if emailServiceImpl.EmailTemplate == nil {
 		t.Error("EmailTemplate should not be nil")
 	}
+}
+
+func TestInitServicesUsesThemeForNewArchives(t *testing.T) {
+	cfg := &config.Config{
+		Miniflux: config.ConfigMiniflux{Host: "https://reader.example.test", ApiToken: "test"},
+		UI:       config.ConfigUI{Theme: "moss-teal"},
+	}
+	archiveDir := t.TempDir()
+	application, err := initServices(cfg, archiveDir)
+	require.NoError(t, err)
+
+	olderDir := filepath.Join(archiveDir, "daily", "2026-12-09")
+	require.NoError(t, os.MkdirAll(olderDir, 0755))
+	olderOverview := filepath.Join(olderDir, "index.html")
+	const savedHTML = "<!doctype html><title>Previously saved digest</title>"
+	require.NoError(t, os.WriteFile(olderOverview, []byte(savedHTML), 0600))
+
+	data := &models.OverviewTemplateData{
+		DigestSlug:    "daily",
+		GeneratedDate: time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC),
+		PrimaryGroups: []*models.PrimaryGroupDigestData{{Title: "News", Slug: "news"}},
+	}
+	overview, groups, err := application.ArchiveService.MakeArchiveHTML(data, true)
+	require.NoError(t, err)
+	for _, file := range append([]*os.File{overview}, groups...) {
+		t.Cleanup(func() { require.NoError(t, file.Close()) })
+	}
+	require.Len(t, groups, 1)
+	folder := filepath.Join(archiveDir, "daily", "2026-12-10")
+	require.Equal(t, filepath.Join(folder, "index.html"), overview.Name())
+	require.Equal(t, filepath.Join(folder, "digests", "news.html"), groups[0].Name())
+
+	overviewHTML, err := os.ReadFile(overview.Name())
+	require.NoError(t, err)
+	require.Regexp(t, `href="?digests/news\.html"?[ >]`, string(overviewHTML))
+	groupHTML, err := os.ReadFile(groups[0].Name())
+	require.NoError(t, err)
+	for _, html := range []string{string(overviewHTML), string(groupHTML)} {
+		require.Contains(t, html, "--background-color: #dceee3;")
+		require.Contains(t, html, "--background-color: #0e2117;")
+		require.Contains(t, html, "--entry-link-color: #0c5048;")
+		require.Contains(t, html, "--entry-link-color: #b4f4ec;")
+	}
+	olderHTML, err := os.ReadFile(olderOverview)
+	require.NoError(t, err)
+	require.Equal(t, savedHTML, string(olderHTML))
 }
 
 type mockMinifluxClient struct {

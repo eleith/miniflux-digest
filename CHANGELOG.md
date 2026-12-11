@@ -4,6 +4,10 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+### Added
+
+- Choose from 48 light/dark themes with [`ui.theme`](docs/CONFIG.md#appearance-ui).
+
 ### Changed
 
 - Prepare topic-page data separately from archive file writes so previews can reuse it.

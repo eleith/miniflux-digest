@@ -96,7 +96,7 @@ func main() {
 		log.Fatalf("Error loading configuration: %v", err)
 	}
 
-	application, err := initServices(cfg)
+	application, err := initServices(cfg, webserver.ArchiveBasePath)
 	if err != nil {
 		log.Fatalf("Error initializing services: %v", err)
 	}
@@ -116,7 +116,13 @@ func main() {
 	select {}
 }
 
-func initServices(cfg *config.Config) (*app.App, error) {
+func initServices(cfg *config.Config, archiveBasePath string) (*app.App, error) {
+	pages, err := templates.NewDigestTemplates(cfg.UI.Theme)
+	if err != nil {
+		return nil, err
+	}
+	archiveSvc := archive.NewArchiveService(archiveBasePath, pages.Grouped, pages.Overview)
+
 	minifluxClient := app.NewMinifluxClientWrapper(cfg.Miniflux.Host, cfg.Miniflux.ApiToken)
 
 	llmService, err := llm.NewGeminiService(cfg.AI)
@@ -125,7 +131,6 @@ func initServices(cfg *config.Config) (*app.App, error) {
 		return nil, err
 	}
 
-	archiveSvc := archive.NewArchiveService(webserver.ArchiveBasePath, templates.ArchiveTemplate, templates.OverviewTemplate)
 	emailSvc := &email.EmailServiceImpl{EmailTemplate: templates.EmailTemplate}
 	digestService := digest.NewDigestService(llmService)
 
