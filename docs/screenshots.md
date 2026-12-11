@@ -1,21 +1,39 @@
 # Screenshots
 
-Sample feeds, not my unread queue. All screenshots use the default theme in light mode. The overview is in the [README](../README.md).
+One sample digest, not my unread queue. All screenshots use the default theme in light mode.
 
-## Skim a topic
+## Overview
 
-Read about the meteor shower. Leave the satellites for later.
+![Digest overview showing Arts and Entertainment, Business and Economy, and City Life, with story previews and entry counts](images/overview.png)
 
-![Science topic with three meteor shower articles visible and two other stories collapsed](images/stories.png)
+## Topic page
 
-## Open an article
+![City Life topic page with three articles grouped under Library reopening, plus other stories](images/topic.png)
 
-Read here or follow the source.
+## Inside a story
 
-![Expanded article about a library reopening, with links to the publisher and Miniflux](images/reading.png)
+![City Life with the first library reopening article expanded, including links to the publisher and Miniflux](images/open-story.png)
 
-## Mark a topic as read
+## Email
 
-This marks the card in your browser, not in Miniflux.
+The same digest in plain text, with optional HTML attachments for each topic.
 
-![Overview with Arts and Entertainment marked as read and Business and Economy unread](images/viewed.png)
+```text
+Subject: Daily - December 10, 2026
+
+Totals: 47 entries from 10 feeds.
+
+Breakdown by Topic:
+- Arts & Entertainment: 8 entries
+- Business & Economy: 7 entries
+- City Life: 9 entries
+- Science: 8 entries
+- Technology: 7 entries
+- World: 6 entries
+- Weekend: 2 entries
+
+
+View the full digest online: https://digest.example.org/archive/daily/2026-12-10/index.html
+
+(Individual group HTML files are attached)
+```
