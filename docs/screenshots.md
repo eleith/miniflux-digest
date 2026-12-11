@@ -1,10 +1,10 @@
 # Screenshots
 
-One sample digest, not my unread queue. All screenshots use the default theme in light mode.
+One sample digest, not my unread queue. All screenshots use the default theme in dark mode.
 
 ## Overview
 
-![Digest overview showing Arts and Entertainment, Business and Economy, and City Life, with story previews and entry counts](images/overview.png)
+![Digest overview with story previews and entry counts for Arts and Entertainment, Business and Economy, and the visited City Life topic](images/overview.png)
 
 ## Topic page
 
