@@ -38,7 +38,7 @@ func (fs noDirListingFileSystem) Open(name string) (http.File, error) {
 	return f, nil
 }
 
-func SetupServer(archiveBasePath string) *http.ServeMux {
+func SetupServer(archiveBasePath, previewThemeID string) *http.ServeMux {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("/healthcheck", func(w http.ResponseWriter, r *http.Request) {
@@ -66,12 +66,12 @@ func SetupServer(archiveBasePath string) *http.ServeMux {
 		fs.ServeHTTP(w, r)
 	})))
 
-	preview.RegisterRoutes(mux)
+	preview.RegisterRoutes(mux, previewThemeID)
 	return mux
 }
 
-func ListenAndServe(archiveBasePath string, port string) *http.ServeMux {
-	mux := SetupServer(archiveBasePath)
+func ListenAndServe(archiveBasePath, port, previewThemeID string) *http.ServeMux {
+	mux := SetupServer(archiveBasePath, previewThemeID)
 
 	log.Printf("Internal web server starting on port %s", port)
 

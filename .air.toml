@@ -6,7 +6,7 @@ env_files = []
 cmd = "go build -mod=readonly -tags devpreview -o ./tmp/miniflux-digest ./cmd/miniflux-digest"
 entrypoint = ["./tmp/miniflux-digest"]
 include_ext = ["go", "gohtml", "gotxt", "css", "js"]
-include_file = ["internal/webserver/preview/fixture.yaml"]
+include_file = ["internal/themes/catalog.json", "internal/webserver/preview/fixture.yaml"]
 exclude_dir = ["tmp", "web"]
 exclude_regex = ["_test\\.go$"]
 stop_on_error = false

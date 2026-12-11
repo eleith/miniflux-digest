@@ -2,10 +2,14 @@ package templates
 
 import (
 	"embed"
+	"fmt"
 	htmlTemplate "html/template"
 	"log"
-	"miniflux-digest/internal/models"
+	"maps"
 	textTemplate "text/template"
+
+	"miniflux-digest/internal/models"
+	"miniflux-digest/internal/themes"
 )
 
 type EmailTemplateData struct {
@@ -23,26 +27,37 @@ var (
 	EmailTemplate    *textTemplate.Template
 )
 
+type DigestTemplates struct {
+	Overview *htmlTemplate.Template
+	Grouped  *htmlTemplate.Template
+}
+
+func NewDigestTemplates(themeID string) (DigestTemplates, error) {
+	css, err := themeStylesheet(themeID)
+	if err != nil {
+		return DigestTemplates{}, err
+	}
+	funcs := maps.Clone(TemplateFuncs)
+	funcs["themeCSS"] = func() htmlTemplate.CSS { return css }
+	const overview = "overview.gohtml"
+	const grouped = "grouped-entries.gohtml"
+	pages, err := htmlTemplate.New(overview).Funcs(funcs).ParseFS(embedFS, overview, grouped)
+	if err != nil {
+		return DigestTemplates{}, fmt.Errorf("parse digest templates: %w", err)
+	}
+	return DigestTemplates{Overview: pages.Lookup(overview), Grouped: pages.Lookup(grouped)}, nil
+}
+
 func init() {
-	var err error
-	archiveTemplateName := "grouped-entries.gohtml"
-	overviewTemplateName := "overview.gohtml"
-	emailTemplateName := "email.gotxt"
-
-	ArchiveTemplate, err = htmlTemplate.New(archiveTemplateName).Funcs(TemplateFuncs).ParseFS(embedFS, archiveTemplateName)
-
+	pages, err := NewDigestTemplates(themes.DefaultID)
 	if err != nil {
-		log.Fatalf("Error parsing archive template: %v", err)
+		log.Fatalf("Error initializing digest templates: %v", err)
 	}
+	ArchiveTemplate = pages.Grouped
+	OverviewTemplate = pages.Overview
 
-	OverviewTemplate, err = htmlTemplate.New(overviewTemplateName).Funcs(TemplateFuncs).ParseFS(embedFS, overviewTemplateName)
-
-	if err != nil {
-		log.Fatalf("Error parsing overview template: %v", err)
-	}
-
-	EmailTemplate, err = textTemplate.New(emailTemplateName).Funcs(TemplateFuncs).ParseFS(embedFS, emailTemplateName)
-
+	const email = "email.gotxt"
+	EmailTemplate, err = textTemplate.New(email).Funcs(TemplateFuncs).ParseFS(embedFS, email)
 	if err != nil {
 		log.Fatalf("Error parsing email template: %v", err)
 	}

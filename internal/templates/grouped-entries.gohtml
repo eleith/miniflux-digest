@@ -11,7 +11,7 @@
     <meta property="og:image" content="{{.DigestHost}}/static/images/opengraph.png">
 	<link rel="icon" type="image/png" href="{{.DigestHost}}/static/images/favicon.png">
 	<style>
-		{{include "static/style.css"}}
+		{{include "static/style.css"}}{{themeCSS}}
 
 		{{range .FeedIcons}} div.feed-icon-{{.FeedID}} {
 			background-image: url("data:{{.Data}}");

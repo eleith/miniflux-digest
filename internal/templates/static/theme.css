@@ -1,0 +1,64 @@
+{{- define "palette" -}}
+    --background-color: {{color .PageBackground}};
+    --entry-background: {{color .CardBackground}};
+    --entry-open-background: {{color .OpenBackground}};
+    --entry-active-background: {{color .ActiveBackground}};
+    --entry-link-focus-background: {{color .FocusedLinkBackground}};
+    --text-color: {{color .Text}};
+    --entry-meta-text-color: {{color .MutedText}};
+    --entry-link-color: {{color .Link}};
+    --entry-visited-link-color: {{color .VisitedLink}};
+    --entry-border-color: {{color .DecorativeBorder}};
+    --entry-focus-border: {{color .FocusRing}};
+    --entry-active-border: {{color .ActiveBorder}};
+{{- end }}
+
+:root {
+    color-scheme: light;
+    {{template "palette" .Light}}
+    --header-title-color: var(--text-color);
+    --header-date-color: var(--entry-meta-text-color);
+    --entry-summary-color: var(--entry-link-color);
+    --entry-content-text-color: var(--text-color);
+    --entry-meta-border-color: var(--entry-border-color);
+    --entry-open-border: var(--entry-border-color);
+    --entry-focus-shadow: var(--entry-focus-border);
+    --entry-active-shadow: var(--entry-active-border);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        color-scheme: dark;
+        {{template "palette" .Dark}}
+    }
+}
+
+section.entry.active:has(details[open]) {
+    background-color: var(--entry-active-background);
+    border-color: var(--entry-active-border);
+}
+
+section.entry.active:focus-within {
+    outline: 2px solid var(--entry-focus-border);
+    outline-offset: 4px;
+}
+
+:is(a, button, summary):focus-visible {
+    outline: 2px solid var(--entry-focus-border);
+    outline-offset: 2px;
+}
+
+a.entry-link:visited {
+    color: var(--entry-visited-link-color);
+}
+
+a.entry-link:focus,
+.mark-as-read-button:focus-visible {
+    outline-color: var(--entry-focus-border);
+}
+
+@media (forced-colors: active) {
+    section.entry.active {
+        border-style: dashed;
+    }
+}

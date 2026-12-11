@@ -59,7 +59,7 @@ func setupTestArchive(t *testing.T) string {
 func TestHealthCheckHandler(t *testing.T) {
 	req := httptest.NewRequest("GET", "/healthcheck", nil)
 	rr := httptest.NewRecorder()
-	mux := webserver.SetupServer("")
+	mux := webserver.SetupServer("", "")
 	mux.ServeHTTP(rr, req)
 
 	if status := rr.Code; status != http.StatusOK {
@@ -76,7 +76,7 @@ func TestHealthCheckHandler(t *testing.T) {
 
 func TestServeArchiveFile_Success(t *testing.T) {
 	archiveBasePath := setupTestArchive(t)
-	mux := webserver.SetupServer(archiveBasePath)
+	mux := webserver.SetupServer(archiveBasePath, "moss-teal")
 
 	req := httptest.NewRequest("GET", "/archive/test-category/test-file.html", nil)
 	rr := httptest.NewRecorder()
@@ -100,7 +100,7 @@ func TestServeArchiveFile_Success(t *testing.T) {
 
 func TestServeArchiveFile_NotFound(t *testing.T) {
 	archiveBasePath := setupTestArchive(t)
-	mux := webserver.SetupServer(archiveBasePath)
+	mux := webserver.SetupServer(archiveBasePath, "")
 
 	req := httptest.NewRequest("GET", "/archive/test-category/not-found.html", nil)
 	rr := httptest.NewRecorder()
@@ -113,7 +113,7 @@ func TestServeArchiveFile_NotFound(t *testing.T) {
 }
 
 func TestServeArchiveFile_TraversalRedirectsToNotFound(t *testing.T) {
-	mux := webserver.SetupServer(setupTestArchive(t))
+	mux := webserver.SetupServer(setupTestArchive(t), "")
 
 	redirect := httptest.NewRecorder()
 	mux.ServeHTTP(redirect, httptest.NewRequest(http.MethodGet, "/archive/../main_test.go", nil))
@@ -135,7 +135,7 @@ func TestServeArchiveFile_TraversalRedirectsToNotFound(t *testing.T) {
 
 func TestServeArchiveFile_DirectoryListingDisabled(t *testing.T) {
 	archiveBasePath := setupTestArchive(t)
-	handler := webserver.SetupServer(archiveBasePath)
+	handler := webserver.SetupServer(archiveBasePath, "")
 
 	if err := os.Mkdir(filepath.Join(archiveBasePath, "empty-dir"), 0755); err != nil {
 		t.Fatalf("Failed to create empty directory: %v", err)
@@ -153,7 +153,7 @@ func TestServeArchiveFile_DirectoryListingDisabled(t *testing.T) {
 
 func TestServeArchiveFile_NoDirectoryListingAndIndexHtml(t *testing.T) {
 	archiveBasePath := setupTestArchive(t)
-	mux := webserver.SetupServer(archiveBasePath)
+	mux := webserver.SetupServer(archiveBasePath, "")
 
 	req1 := httptest.NewRequest("GET", "/archive/test-category-with-index/", nil)
 	rr1 := httptest.NewRecorder()
@@ -274,10 +274,10 @@ func (m *mockArchiveService) CleanArchive(maxAge time.Duration) {}
 
 func TestDigestJob_EmptyDigest(t *testing.T) {
 	tests := []struct {
-		name         string
-		sendIfEmpty  bool
-		expectSend   bool
-		smtpHost     string
+		name        string
+		sendIfEmpty bool
+		expectSend  bool
+		smtpHost    string
 	}{
 		{
 			name:        "send_if_empty=false, no email sent",

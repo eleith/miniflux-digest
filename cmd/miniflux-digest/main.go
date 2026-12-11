@@ -111,7 +111,7 @@ func main() {
 	registerDigestJobs(application, scheduler)
 	registerArchiveCleanupJob(application, scheduler)
 
-	go webserver.ListenAndServe(webserver.ArchiveBasePath, webserver.Port)
+	go webserver.ListenAndServe(webserver.ArchiveBasePath, webserver.Port, cfg.UI.Theme)
 
 	select {}
 }

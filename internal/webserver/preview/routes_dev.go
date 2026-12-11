@@ -11,7 +11,7 @@ import (
 	"miniflux-digest/internal/templates"
 )
 
-func RegisterRoutes(mux *http.ServeMux) {
+func RegisterRoutes(mux *http.ServeMux, themeID string) {
 	digest, err := loadFixture(fixtureYAML)
 	if err != nil {
 		log.Printf("Error loading preview fixture: %v", err)
@@ -20,15 +20,23 @@ func RegisterRoutes(mux *http.ServeMux) {
 		})
 		return
 	}
+	pageTemplates, err := templates.NewDigestTemplates(themeID)
+	if err != nil {
+		log.Printf("Error initializing preview templates: %v", err)
+		mux.HandleFunc("GET /preview/", func(w http.ResponseWriter, _ *http.Request) {
+			http.Error(w, "Could not initialize preview templates; see the server log", http.StatusInternalServerError)
+		})
+		return
+	}
 	pages := digest.GroupedPages()
 	mux.HandleFunc("GET /preview/{$}", func(w http.ResponseWriter, _ *http.Request) {
-		renderPreview(w, templates.OverviewTemplate, digest)
+		renderPreview(w, pageTemplates.Overview, digest)
 	})
 	mux.HandleFunc("GET /preview/digests/{file}", func(w http.ResponseWriter, r *http.Request) {
 		requestedFile := r.PathValue("file")
 		for _, page := range pages {
 			if requestedFile == page.PrimaryGroup.Slug+".html" {
-				renderPreview(w, templates.ArchiveTemplate, &page)
+				renderPreview(w, pageTemplates.Grouped, &page)
 				return
 			}
 		}
