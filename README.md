@@ -49,6 +49,9 @@ Let the feeds come to you. Not the other way around.
 
 - [Configuration](docs/config.md)
 - [Screenshots](docs/screenshots.md)
+- [Development](docs/development.md)
+- [Testing](docs/testing.md)
+- [Philosophy](docs/philosophy.md)
 
 [Apache 2.0](LICENSE.md) · [Mastodon](https://toot.eleith.com/@eleith) · [Bluesky](https://bsky.app/profile/eleith.com)
 ## Acknowledgements
