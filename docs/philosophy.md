@@ -1,7 +1,44 @@
 # Philosophy
 
-I want to get through a thousand entries a week without doom scrolling every day. Bring the news I care about to the top. Group the repeats. I want to know what's going on; I don't need to read about it a hundred times.
+## Goals
 
-More signal, less noise. I choose the feeds, the schedule, and what to open. AI can group stories. It doesn't get to pick the feeds.
+since i felt my feed curation could take no more moderation, my goals for a
+meaningful digest is to be able to consume 1000 feeds once a week in under 30
+minutes (assuming i bookmark all the long form...).
 
-Thanks to [Miniflux](https://miniflux.app/) for showing us the light after Google Reader. An RSS reader is hard to build. Miniflux is rock solid, efficient, and has a good API. A rare combo. I don't want to replace it. I want a digest on top of it.
+i've been using this app for more than 12 months and, with immense bias, i can
+say this project has been successful.
+
+i no longer scroll the internet. i digest it.
+
+## Not an RSS Reader
+
+Building a good RSS reader is not an easy feat for some definition of 'good'.
+
+Let's define good as battle tested, efficient, performant, minimal and spicy.
+
+Miniflux has it all.
+
+Thus digest is built as a tool on top of a good RSS reader.
+
+## Digests
+
+Consuming RSS though can be another form of scrolling if you find yourself with
+over 1000 entries a week.
+
+At that point, you have a few choices
+
+1. curate / moderate / eliminate
+2. digests
+
+Surprise, surprise. I chose 2.
+
+## Implementation
+
+To be clear, you don't need an app to consume miniflux like a digest. just set a
+schedule on your calendar, organize your feed into categories and OBEY the
+schedule.
+
+OR
+
+use this app

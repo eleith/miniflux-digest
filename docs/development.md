@@ -1,23 +1,41 @@
 # Development
 
-To work on the UI without real feeds or credentials, save this as `config.yaml` in a fresh checkout:
+## Installation
 
-```yaml
-miniflux:
-  host: https://reader.example.org
-  api_token: fixture-only
-digests:
-  - title: Preview
-    schedule: "@yearly"
+install mise, fnox, docker and get up and running with
+
+```bash
+mkdir web/archive
+mise docker build
+mise docker up
 ```
 
-From the repository root:
+## Live Reloading
 
-```sh
-mkdir -p web/archive
-docker compose -f docker-compose.dev.yml up --build
+[Air](https://github.com/air-verse/air) provides live reloading so you can make
+`.go` and other changes.
+
+however, any `config.yaml` changes will require a restart with
+
+```bash
+mise docker restart
 ```
 
-Make `web/archive` writable by the container user (`1000:1000`). Open [the preview](http://localhost:3001/preview/). Air rebuilds when you edit the templates, styles, or [fixture](../internal/webserver/preview/fixture.yaml). Recreate the container after changing `config.yaml`, including `ui.theme`.
+## Preview
 
-The preview doesn't contact Miniflux. Scheduled jobs still run; leave `run_on_startup` off if you only want to work on the preview. See [Testing](testing.md) before opening a PR.
+for working with the html output, you can use `https://localhost:3001/preview`
+
+for working with themes, you can use `https://localhost:3001/config/themes`
+
+## Email / LLM
+
+currently, email / llm require wiring up a real miniflux / smtp endpoint in your
+config and running with `run_at_startup: true`
+
+## Contributing
+
+please fork and make this your own and let me know how you made it better for you.
+
+if you want to contribute back, please see [Philosophy](/docs/philosophy.md) and
+[Testing](/docs/testing.md) and don't expect every contribution to be accepted,
+but all will be considered!

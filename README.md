@@ -1,10 +1,14 @@
 # Miniflux Digest
 
-Miniflux digests, an antidote to my doom scrolling.
+Miniflux digest, an antidote to my doom scrolling.
 
 ![Digest overview showing topic cards with story previews and entry counts](docs/images/overview.png)
 
-Get unread [Miniflux](https://miniflux.app/) entries on your schedule, on the web or in your inbox. You can filter feeds and group related stories. The feeds can wait.
+Get [Miniflux](https://miniflux.app/) entries on your schedule, on the web or in
+your inbox. You can filter feeds, group related stories and categorize your
+digests into topics.
+
+Replace the scrolling with digests you control.
 
 ## Get started
 
@@ -41,9 +45,7 @@ mkdir -p archive
 docker compose up -d
 ```
 
-The first run happens at startup. If there are unread entries, look for a dated folder in `archive/daily/` and open `http://localhost:3000/archive/daily/YYYY-MM-DD/` with that date.
-
-Let the feeds come to you. Not the other way around.
+Sit back, relax and let the feeds come to you. Not the other way around.
 
 ## Documentation
 
@@ -54,8 +56,11 @@ Let the feeds come to you. Not the other way around.
 - [Testing](docs/testing.md)
 - [Philosophy](docs/philosophy.md)
 
-[Apache 2.0](LICENSE.md) · [Mastodon](https://toot.eleith.com/@eleith) · [Bluesky](https://bsky.app/profile/eleith.com)
+## License
+
+[Apache 2.0](LICENSE.md)
+
 ## Acknowledgements
 
-* 🙏 The [Miniflux project](https://github.com/miniflux/v2) for showing us the
+🙏 The [Miniflux project](https://github.com/miniflux/v2) for showing us the
 light after google reader's demise.

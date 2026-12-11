@@ -1,6 +1,6 @@
 # Testing
 
-From the repository root, use the Go version in [go.mod](../go.mod) and the golangci-lint version in [PR checks](../.woodpecker/pr-checks.yml).
+in your terminal, run
 
 ```sh
 make vendor
@@ -9,12 +9,9 @@ make test
 make test-coverage
 ```
 
-Aim to keep code coverage above 70%. CI reports coverage on PRs and fails below 60%.
+## Coverage
 
-No Miniflux or Gemini account needed. If you change the preview, run its tests too:
+Testing is an art. keep tests light and focused on internal logic and things
+that might break in the future.
 
-```sh
-GOFLAGS=-tags=devpreview make test
-```
-
-For UI changes, open the [dev preview](development.md) in light and dark mode and try it with the keyboard. The fixture stays the same, which is the idea.
+CI reports coverage on PRs and will fail if the app falls below 60%.
