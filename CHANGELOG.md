@@ -6,7 +6,7 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ### Added
 
-- Choose from 48 light/dark themes with [`ui.theme`](docs/CONFIG.md#appearance-ui).
+- Choose from 48 light/dark themes with [`ui.theme`](docs/config.md#appearance-ui).
 
 ### Changed
 
@@ -27,7 +27,7 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ### Added
 
-- Use [Compose-style environment interpolation](docs/CONFIG.md#environment-variables) in `config.yaml`.
+- Use [Compose-style environment interpolation](docs/config.md#environment-variables) in `config.yaml`.
 - Set the Gemini model and thinking level in `config.yaml` without rebuilding. Use `config.schema.json` for editor validation and completion.
 
 ### Changed
