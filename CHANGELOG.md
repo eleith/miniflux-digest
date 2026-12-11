@@ -4,25 +4,27 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-11
+
 ### Added
 
-- Choose from 48 light/dark themes with [`ui.theme`](docs/config.md#appearance-ui).
-- Browse all theme pairs at `/config/themes`.
+- Choose from 48 light/dark themes with [`ui.theme`](docs/config.md#appearance-ui). Browse them at `/config/themes`.
+- Add a [quick start](README.md#get-started) and [screenshots](docs/screenshots.md).
 
 ### Changed
 
-- Prepare topic-page data separately from archive file writes so previews can reuse it.
+- Highlight only the clickable parts of cards and story headings on hover.
+- Track opened topics and articles as browser-local visits instead of marking them read. Miniflux's `mark_as_read` setting is unchanged.
+- Replace the standalone preview script with `/preview/` in the Docker development build.
+
+Saved archives keep their original appearance and behavior unless regenerated.
 
 ### Fixed
 
-- Include unread entries beyond the first 1,000 when building a digest from Miniflux.
-- Skip email and leave entries unread if writing the digest archive fails.
-- Make digest pages easier to navigate with a keyboard or screen reader.
-- Improve text contrast in both color schemes without fading viewed cards.
-
-### Removed
-
-- Remove the standalone preview script and its Make targets. Use `/preview/` in the Docker development build for frontend testing.
+- Fetch all unread Miniflux entries, including those beyond the first 1,000.
+- Skip email and leave entries unread if writing the archive fails.
+- Keep Miniflux reader links working for installs under a subpath.
+- Improve keyboard navigation, screen reader support, and text contrast.
 
 ## [1.2.0] - 2026-12-10
 
@@ -45,5 +47,6 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 - Update Go networking and text dependencies, gRPC, OpenTelemetry, and go-mail to address security advisories.
 
-[Unreleased]: https://git.eleith.com/eleith/miniflux-digest/compare/v1.2.0...main
+[Unreleased]: https://git.eleith.com/eleith/miniflux-digest/compare/v1.3.0...main
+[1.3.0]: https://git.eleith.com/eleith/miniflux-digest/compare/v1.2.0...v1.3.0
 [1.2.0]: https://git.eleith.com/eleith/miniflux-digest/compare/v1.1.7...v1.2.0
