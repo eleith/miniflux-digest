@@ -1,6 +1,9 @@
 #:schema https://fnox.jdx.dev/schema.json
+[providers.keychain]
+type = "keychain"
+service = "fnox"
 
 [secrets]
-MINIFLUX_API_TOKEN = { description = "Miniflux API token" }
-MINIFLUX_SMTP_PASSWORD = { description = "SMTP password", if_missing = "ignore" }
-MINIFLUX_AI_API_KEY = { description = "Gemini API key", if_missing = "ignore" }
+MINIFLUX_API_TOKEN = { description = "Miniflux API token", provider = "keychain", value = "MINIFLUX_API_TOKEN" }
+MINIFLUX_SMTP_PASSWORD = { description = "SMTP password", if_missing = "ignore", provider = "keychain", value = "MINIFLUX_SMTP_PASSWORD" }
+MINIFLUX_AI_API_KEY = { description = "Gemini API key", if_missing = "ignore", provider = "keychain", value = "MINIFLUX_AI_API_KEY" }

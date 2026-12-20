@@ -6,4 +6,4 @@ run = "make check"
 
 [tasks.docker]
 description = "Run Docker Compose with the shared project configuration"
-run = "docker compose"
+run = "fnox exec -- docker compose -f docker-compose.dev.yml"
