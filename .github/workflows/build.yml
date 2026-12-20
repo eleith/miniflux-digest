@@ -11,6 +11,8 @@ on:
       - "**/*.go"
       - "**/*.gohtml"
       - "internal/templates/static/**"
+      - "internal/themes/catalog.json"
+      - "config.schema.json"
       - "go.mod"
       - "go.sum"
       - ".github/workflows/build.yml"

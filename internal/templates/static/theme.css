@@ -2,7 +2,7 @@
     --background-color: {{color .PageBackground}};
     --entry-background: {{color .CardBackground}};
     --entry-active-background: {{color .ActiveBackground}};
-    --entry-interaction-background: {{color .FocusedLinkBackground}};
+    --entry-interaction-background: {{color .InteractionBackground}};
     --text-color: {{color .Text}};
     --entry-meta-text-color: {{color .MutedText}};
     --header-title-color: var(--text-color);

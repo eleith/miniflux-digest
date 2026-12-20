@@ -8,8 +8,6 @@ import (
 	"io"
 	"log"
 	"net/http"
-	"slices"
-	"strings"
 	"time"
 
 	"miniflux-digest/internal/models"
@@ -55,13 +53,10 @@ type galleryMode struct {
 }
 
 type galleryTheme struct {
-	ID    string
-	Modes [2]galleryMode
-}
-
-type galleryFamily struct {
-	ID     string
-	Themes []galleryTheme
+	ID          string
+	Name        string
+	Description string
+	Modes       [2]galleryMode
 }
 
 type galleryArticle struct {
@@ -70,7 +65,7 @@ type galleryArticle struct {
 }
 
 type galleryData struct {
-	Families []galleryFamily
+	Themes   []galleryTheme
 	Articles []galleryArticle
 }
 
@@ -95,22 +90,17 @@ func renderThemeGallery(w io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("load theme catalog: %w", err)
 	}
-	slices.SortFunc(catalog, func(a, b themes.Theme) int { return strings.Compare(a.ID, b.ID) })
-	presets := append([]themes.Theme{{ID: themes.DefaultID}}, catalog...)
+	builtIn := themes.Theme{ID: themes.DefaultID, Name: "Default", Description: "The original blue and orange digest on gray or slate."}
+	presets := append([]themes.Theme{builtIn}, catalog...)
 
-	gallery := galleryData{Articles: galleryArticles()}
+	gallery := galleryData{Themes: make([]galleryTheme, 0, len(presets)), Articles: galleryArticles()}
 	for _, theme := range presets {
 		light, dark, err := templates.ThemeDeclarations(theme)
 		if err != nil {
 			return err
 		}
-		familyID, _, _ := strings.Cut(theme.ID, "-")
-		if len(gallery.Families) == 0 || gallery.Families[len(gallery.Families)-1].ID != familyID {
-			gallery.Families = append(gallery.Families, galleryFamily{ID: familyID})
-		}
-		family := &gallery.Families[len(gallery.Families)-1]
-		family.Themes = append(family.Themes, galleryTheme{
-			ID: theme.ID,
+		gallery.Themes = append(gallery.Themes, galleryTheme{
+			ID: theme.ID, Name: theme.Name, Description: theme.Description,
 			Modes: [2]galleryMode{
 				{Name: "Light", Scheme: "light", CSS: light},
 				{Name: "Dark", Scheme: "dark", CSS: dark},

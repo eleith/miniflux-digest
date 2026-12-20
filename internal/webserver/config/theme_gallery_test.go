@@ -13,7 +13,7 @@ import (
 )
 
 func TestThemeGalleryShowsBothModesOfEveryTheme(t *testing.T) {
-	mux := webserver.SetupServer(t.TempDir(), "moss-teal")
+	mux := webserver.SetupServer(t.TempDir(), "harbor")
 	response := httptest.NewRecorder()
 	mux.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/config/themes", nil))
 	require.Equal(t, http.StatusOK, response.Code)
@@ -23,17 +23,18 @@ func TestThemeGalleryShowsBothModesOfEveryTheme(t *testing.T) {
 	require.NoError(t, err)
 	builtIn := themes.Theme{
 		ID:    themes.DefaultID,
+		Name:  "Default",
 		Light: themes.Palette{PageBackground: "#f3f4f6", Link: "#1e40af"},
 		Dark:  themes.Palette{PageBackground: "#1f2937", Link: "#bfdbfe"},
 	}
 	presets := append([]themes.Theme{builtIn}, catalog...)
 	html := response.Body.String()
-	require.Equal(t, len(presets), strings.Count(html, "<h3 id="))
+	require.Equal(t, len(presets), strings.Count(html, "<h2 id="))
 	for _, preset := range presets {
 		t.Run(preset.ID, func(t *testing.T) {
-			_, afterHeading, found := strings.Cut(html, `<h3 id="`+preset.ID+`"><code>`+preset.ID+`</code></h3>`)
+			_, afterHeading, found := strings.Cut(html, `<h2 id="`+preset.ID+`">`+preset.Name+`</h2>`)
 			require.True(t, found, "missing theme heading")
-			pair, _, _ := strings.Cut(afterHeading, "<h3")
+			pair, _, _ := strings.Cut(afterHeading, "<h2")
 			samples := strings.Split(pair, `<div class="sample `)
 			require.Len(t, samples, 3, "expected one sample per mode")
 			checkThemeSample(t, samples[1], "Light", preset.Light)

@@ -11,7 +11,7 @@ import (
 )
 
 func TestLoadUITheme(t *testing.T) {
-	t.Setenv("DIGEST_TEST_THEME", "ink-teal")
+	t.Setenv("DIGEST_TEST_THEME", "ink")
 	const base = `
 miniflux:
   host: https://reader.example.test
@@ -27,8 +27,8 @@ digests:
 		{"empty string", "ui:\n  theme: \"\"\n", themes.DefaultID},
 		{"bare key", "ui:\n  theme:\n", themes.DefaultID},
 		{"explicit default", "ui:\n  theme: default\n", themes.DefaultID},
-		{"named theme", "ui:\n  theme: paper-ember\n", "paper-ember"},
-		{"interpolated", "ui:\n  theme: \"${DIGEST_TEST_THEME}\"\n", "ink-teal"},
+		{"named theme", "ui:\n  theme: paper\n", "paper"},
+		{"interpolated", "ui:\n  theme: \"${DIGEST_TEST_THEME}\"\n", "ink"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			cfg, err := loadInterpolationConfig(t, base+test.ui)
@@ -40,7 +40,10 @@ digests:
 	_, err := loadInterpolationConfig(t, base+"ui:\n  theme: not-a-theme\n")
 	require.ErrorContains(t, err, "UI.Theme")
 
-	_, err = loadInterpolationConfig(t, base+"    theme: paper-ember\n")
+	_, err = loadInterpolationConfig(t, base+"ui:\n  theme: paper-ember\n")
+	require.ErrorContains(t, err, "UI.Theme")
+
+	_, err = loadInterpolationConfig(t, base+"    theme: paper\n")
 	require.ErrorContains(t, err, "digests[0].theme")
 }
 

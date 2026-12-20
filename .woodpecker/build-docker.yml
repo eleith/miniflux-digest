@@ -10,6 +10,8 @@ when:
         - "**/*.go"
         - "**/*.gohtml"
         - "internal/templates/static/**"
+        - "internal/themes/catalog.json"
+        - "config.schema.json"
         - "go.mod"
         - "go.sum"
         - ".woodpecker/build-docker.yml"

@@ -14,12 +14,12 @@ import (
 func TestCatalogThemesHaveUniqueIDsAndPalettes(t *testing.T) {
 	catalog, err := themes.Catalog()
 	require.NoError(t, err)
-	require.Len(t, catalog, 48)
-	hyphenatedLowercaseWords := regexp.MustCompile(`^[a-z]+(-[a-z]+)+$`)
+	require.Len(t, catalog, 9)
+	lowercaseID := regexp.MustCompile(`^[a-z]+$`)
 	ids := make(map[string]bool)
 	themeIDByPalettePair := make(map[[2]themes.Palette]string)
 	for _, theme := range catalog {
-		require.Regexp(t, hyphenatedLowercaseWords, theme.ID)
+		require.Regexp(t, lowercaseID, theme.ID)
 		require.False(t, ids[theme.ID], "duplicate ID %q", theme.ID)
 		ids[theme.ID] = true
 		pair := [2]themes.Palette{theme.Light, theme.Dark}
@@ -41,8 +41,8 @@ func TestCatalogThemeContrast(t *testing.T) {
 func checkPaletteContrast(t *testing.T, palette themes.Palette) {
 	t.Helper()
 	backgrounds := map[string]string{
-		"page": palette.PageBackground, "card": palette.CardBackground, "open": palette.OpenBackground,
-		"active": palette.ActiveBackground, "focused link": palette.FocusedLinkBackground,
+		"page": palette.PageBackground, "card": palette.CardBackground,
+		"active": palette.ActiveBackground, "interaction": palette.InteractionBackground,
 	}
 	foregrounds := []struct {
 		name            string

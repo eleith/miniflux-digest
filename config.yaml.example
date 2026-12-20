@@ -17,7 +17,7 @@ ai:
   # thinking_level: low  # Omit to use the model's default.
 
 ui:
-  theme: default  # Pick a theme with editor completion, e.g. moss-teal.
+  theme: default  # Pick a theme with editor completion, e.g. paper.
 
 digests:
   - title: "Daily Tech"

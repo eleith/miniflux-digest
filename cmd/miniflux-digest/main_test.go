@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -13,6 +14,7 @@ import (
 	"miniflux-digest/internal/config"
 	"miniflux-digest/internal/email"
 	"miniflux-digest/internal/models"
+	"miniflux-digest/internal/themes"
 	"miniflux-digest/internal/webserver"
 
 	"github.com/stretchr/testify/require"
@@ -78,7 +80,7 @@ func TestHealthCheckHandler(t *testing.T) {
 
 func TestServeArchiveFile_Success(t *testing.T) {
 	archiveBasePath := setupTestArchive(t)
-	mux := webserver.SetupServer(archiveBasePath, "moss-teal")
+	mux := webserver.SetupServer(archiveBasePath, "harbor")
 
 	req := httptest.NewRequest("GET", "/archive/test-category/test-file.html", nil)
 	rr := httptest.NewRecorder()
@@ -245,8 +247,14 @@ func TestInitServices(t *testing.T) {
 func TestInitServicesUsesThemeForNewArchives(t *testing.T) {
 	cfg := &config.Config{
 		Miniflux: config.ConfigMiniflux{Host: "https://reader.example.test", ApiToken: "test"},
-		UI:       config.ConfigUI{Theme: "moss-teal"},
+		UI:       config.ConfigUI{Theme: "harbor"},
 	}
+	catalog, err := themes.Catalog()
+	require.NoError(t, err)
+	index := slices.IndexFunc(catalog, func(preset themes.Theme) bool { return preset.ID == cfg.UI.Theme })
+	require.NotEqual(t, -1, index, "missing test theme %q", cfg.UI.Theme)
+	preset := catalog[index]
+
 	archiveDir := t.TempDir()
 	application, err := initServices(cfg, archiveDir)
 	require.NoError(t, err)
@@ -278,10 +286,10 @@ func TestInitServicesUsesThemeForNewArchives(t *testing.T) {
 	groupHTML, err := os.ReadFile(groups[0].Name())
 	require.NoError(t, err)
 	for _, html := range []string{string(overviewHTML), string(groupHTML)} {
-		require.Contains(t, html, "--background-color: #dceee3;")
-		require.Contains(t, html, "--background-color: #0e2117;")
-		require.Contains(t, html, "--entry-link-color: #0c5048;")
-		require.Contains(t, html, "--entry-link-color: #b4f4ec;")
+		for _, palette := range []themes.Palette{preset.Light, preset.Dark} {
+			require.Contains(t, html, "--background-color: "+palette.PageBackground+";")
+			require.Contains(t, html, "--entry-link-color: "+palette.Link+";")
+		}
 	}
 	olderHTML, err := os.ReadFile(olderOverview)
 	require.NoError(t, err)

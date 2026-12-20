@@ -1,43 +1,25 @@
 # Themes
 
 Open [`/config/themes`](http://localhost:3000/config/themes) on your running app
-to see every pair in light and dark.
+to compare all ten themes in light and dark using the same cards as the digest.
+Hover or Tab to preview interaction styles, or expand a sample to see the title
+divider. Themes change colors only. Digest pages follow your browser's light
+or dark preference.
 
-## Default
+Set [`ui.theme`](config.md#appearance-ui) to a theme ID below. Omit the setting
+or use `default` to keep the original look. Unknown or retired IDs fail config
+validation, so replace any old `family-accent` name before restarting. A new
+theme applies to newly generated digests; saved archives keep their original look.
 
-Omit [`ui.theme`](config.md#appearance-ui) or set it to `default` for the
-original palette: light gray or dark slate, with blue links and an orange
-selection.
-
-## Light / Dark
-
-All pages auto select light/dark based on user preferences.
-
-## Families and accents
-
-Theme names are `family-accent`. The family sets the backgrounds; the accent
-colors links and focus.
-
-### Family
-
-| Family | Light and dark surfaces |
+| ID | Look |
 | :--- | :--- |
-| `paper` | Parchment and dark coffee |
-| `slate` | Cool blue-gray |
-| `dusk` | Lavender and deep violet |
-| `ink` | White, gray, and charcoal |
-| `moss` | Pale green and deep forest |
-| `clay` | Peach and dark terracotta |
-
-### Accent
-
-| Accent | Color |
-| :--- | :--- |
-| `amber` | Gold |
-| `ember` | Red-orange |
-| `fern` | Green |
-| `glacier` | Ice blue |
-| `indigo` | Blue-violet |
-| `plum` | Purple |
-| `rose` | Pink |
-| `teal` | Blue-green |
+| `default` | Original gray or slate surfaces, blue links, and orange selection. |
+| `paper` | Parchment, warm brown, and oxblood links. |
+| `ink` | High-contrast black, white, and gray. |
+| `terminal` | Phosphor green with amber selection. |
+| `orchard` | Lilac and deep plum with amber selection. |
+| `harbor` | Sea-glass and deep maritime teal. |
+| `kiln` | Terracotta, warm porcelain, and a cool green selection. |
+| `blueprint` | Periwinkle and indigo with gold selection. |
+| `marquee` | Raspberry and citrus. |
+| `solstice` | Sunflower and olive. |

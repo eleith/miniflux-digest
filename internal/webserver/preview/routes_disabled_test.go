@@ -13,7 +13,7 @@ import (
 )
 
 func TestNormalServerDoesNotServePreview(t *testing.T) {
-	mux := webserver.SetupServer(t.TempDir(), "moss-teal")
+	mux := webserver.SetupServer(t.TempDir(), "harbor")
 	for _, path := range []string{"/preview/", "/preview/digests/city-life.html", "/preview/themes"} {
 		response := httptest.NewRecorder()
 		mux.ServeHTTP(response, httptest.NewRequest(http.MethodGet, path, nil))

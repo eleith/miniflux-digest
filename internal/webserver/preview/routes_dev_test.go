@@ -86,7 +86,7 @@ func TestPreviewThemeLeavesSavedArchiveUnchanged(t *testing.T) {
 	archiveDir := t.TempDir()
 	const saved = "<!doctype html><title>Saved digest</title>"
 	require.NoError(t, os.WriteFile(filepath.Join(archiveDir, "saved.html"), []byte(saved), 0600))
-	mux := webserver.SetupServer(archiveDir, "moss-teal")
+	mux := webserver.SetupServer(archiveDir, "harbor")
 	preview := httptest.NewRecorder()
 	mux.ServeHTTP(preview, httptest.NewRequest(http.MethodGet, "/preview/", nil))
 	require.Equal(t, http.StatusOK, preview.Code)

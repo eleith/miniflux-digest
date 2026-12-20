@@ -41,7 +41,7 @@ func TestThemeStylesheetMapsPaletteRoles(t *testing.T) {
 				"background-color":             p.PageBackground,
 				"entry-background":             p.CardBackground,
 				"entry-active-background":      p.ActiveBackground,
-				"entry-interaction-background": p.FocusedLinkBackground,
+				"entry-interaction-background": p.InteractionBackground,
 				"text-color":                   p.Text,
 				"entry-meta-text-color":        p.MutedText,
 				"entry-link-color":             p.Link,

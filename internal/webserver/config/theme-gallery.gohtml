@@ -10,9 +10,8 @@ body { margin: 0; font: 100%/1.6 sans-serif; }
 main { max-width: 65rem; margin: auto; padding: 1.25rem; }
 nav ul { display: flex; flex-wrap: wrap; gap: .5rem 1rem; list-style: none; margin: 0; padding: 0; }
 nav a { color: inherit; }
-.family-name { text-transform: capitalize; }
-h2 { margin-top: 2rem; }
-h3 { margin-bottom: .5rem; }
+h2 { margin: 2rem 0 .25rem; }
+.theme-description { margin: 0 0 .75rem; }
 .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: .75rem; }
 .sample { background-color: var(--background-color); color: var(--text-color); border: 1px solid var(--entry-border-color); padding: .75rem; border-radius: .5rem; }
 .sample a { color: var(--entry-link-color); }
@@ -27,18 +26,17 @@ h3 { margin-bottom: .5rem; }
 <h1>Miniflux Digest themes</h1>
 <p>Set <code>ui.theme</code> to a lowercase ID below. Both color modes are shown here; digest pages follow your browser preference.</p>
 <p>Hover or Tab to preview highlighting. Expanding an article or following a link marks that sample visited for this preview only. Captions describe the starting states.</p>
-<nav aria-label="Theme families">
+<nav aria-label="Themes">
 <ul role="list">
-{{- range .Families}}
-<li><a class="family-name" href="#family-{{.ID}}">{{.ID}}</a></li>
+{{- range .Themes}}
+<li><a href="#{{.ID}}">{{.Name}}</a></li>
 {{- end}}
 </ul>
 </nav>
-{{- range .Families}}
-<section aria-labelledby="family-{{.ID}}">
-<h2 class="family-name" id="family-{{.ID}}">{{.ID}}</h2>
 {{- range .Themes}}
-<h3 id="{{.ID}}"><code>{{.ID}}</code></h3>
+<section aria-labelledby="{{.ID}}">
+<h2 id="{{.ID}}">{{.Name}}</h2>
+<p class="theme-description"><code>ui.theme: {{.ID}}</code> · {{.Description}}</p>
 <div class="pair">
 {{- range .Modes}}
 <div class="sample {{.Scheme}}" style="{{.CSS}}">
@@ -56,7 +54,6 @@ h3 { margin-bottom: .5rem; }
 </div>
 {{- end}}
 </div>
-{{- end}}
 </section>
 {{- end}}
 </main>
