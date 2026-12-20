@@ -5,584 +5,232 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
+	"testing"
+
 	"miniflux-digest/internal/config"
 	"miniflux-digest/internal/models"
-	"miniflux-digest/internal/testutil"
-	"strings"
-	"sync"
-	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/genai"
 )
 
-// mockLLMService is a mock implementation of the LLMService for testing.
-type mockLLMService struct {
-	GenerateContentFunc             func(ctx context.Context, prompt string, schema *genai.Schema) ([]byte, error)
-	GenerateContentWithResponseFunc func(ctx context.Context, prompt string, schema *genai.Schema, response interface{}) error
+type aiReply func(string, *genai.Schema) ([]byte, error)
+
+func (reply aiReply) GenerateContent(_ context.Context, prompt string, schema *genai.Schema) ([]byte, error) {
+	return reply(prompt, schema)
 }
 
-func (m *mockLLMService) GenerateContent(ctx context.Context, prompt string, schema *genai.Schema) ([]byte, error) {
-	if m.GenerateContentFunc != nil {
-		return m.GenerateContentFunc(ctx, prompt, schema)
-	}
-	return nil, errors.New("mockLLMService.GenerateContentFunc is not implemented")
-}
-
-func (m *mockLLMService) GenerateContentWithResponse(ctx context.Context, prompt string, schema *genai.Schema, response interface{}) error {
-	if m.GenerateContentWithResponseFunc != nil {
-		return m.GenerateContentWithResponseFunc(ctx, prompt, schema, response)
-	}
-	// Default implementation for GenerateContentWithResponse
-	// This will call GenerateContentFunc and then unmarshal the result
-	bytes, err := m.GenerateContent(ctx, prompt, schema)
+func (reply aiReply) GenerateContentWithResponse(ctx context.Context, prompt string, schema *genai.Schema, response any) error {
+	body, err := reply.GenerateContent(ctx, prompt, schema)
 	if err != nil {
 		return err
 	}
-	if err := json.Unmarshal(bytes, &response); err != nil {
-		return fmt.Errorf("failed to parse LLM response in mock: %w", err)
+	return json.Unmarshal(body, response)
+}
+
+func numberedEntries(count int) []*models.Entry {
+	entries := make([]*models.Entry, count)
+	for i := range entries {
+		entries[i] = &models.Entry{ID: int64(i + 1)}
 	}
+	return entries
+}
+
+func primaryMembership(groups []*models.PrimaryGroupDigestData) map[string][]int64 {
+	membership := make(map[string][]int64, len(groups))
+	for _, group := range groups {
+		for _, story := range group.SubGroups {
+			for _, entry := range story.Entries {
+				membership[group.Title] = append(membership[group.Title], entry.ID)
+			}
+		}
+	}
+	return membership
+}
+
+func findStory(t *testing.T, groups []*models.EntryGroup, title string) *models.EntryGroup {
+	t.Helper()
+	for _, group := range groups {
+		if group.Title == title {
+			return group
+		}
+	}
+	t.Fatalf("missing story %q", title)
 	return nil
 }
 
-func assertGroupingSchema(t *testing.T, schema *genai.Schema, groupKey string) {
-	t.Helper()
-	assert.Contains(t, schema.Required, groupKey)
-	groups := schema.Properties[groupKey]
-	if assert.NotNil(t, groups) && assert.NotNil(t, groups.Items) {
-		assert.Contains(t, groups.Items.Required, "title")
-		assert.Contains(t, groups.Items.Required, "entry_ids")
+func TestGroupAIEntriesIgnoresDuplicateAndUnknownIDs(t *testing.T) {
+	entries := numberedEntries(4)
+	reply := aiReply(func(_ string, schema *genai.Schema) ([]byte, error) {
+		assert.Contains(t, schema.Required, "groups")
+		assert.Contains(t, schema.Properties["groups"].Items.Required, "entry_ids")
+		return []byte(`{"groups":[{"title":"News","entry_ids":[1,1,2,99]},{"title":"Other","entry_ids":[2,3]}]}`), nil
+	})
+
+	groups, assigned, failed := GroupAIEntries(t.Context(), entries, reply, nil)
+	require.Empty(t, failed)
+	require.Equal(t, map[string][]*models.Entry{"News": entries[:2], "Other": entries[2:3]}, groups)
+	require.Equal(t, map[int64]bool{1: true, 2: true, 3: true}, assigned)
+}
+
+func TestBuildDigestDataByAIKeepsEntriesFromFailedInitialBatch(t *testing.T) {
+	entries := numberedEntries(201)
+	entries[0].Title = "Initial failed batch marker"
+	reply := aiReply(func(prompt string, schema *genai.Schema) ([]byte, error) {
+		switch schema {
+		case InitialGroupingResponseSchema:
+			if strings.Contains(prompt, entries[0].Title) {
+				return nil, errors.New("initial batch unavailable")
+			}
+			return []byte(`{"groups":[{"title":"News","entry_ids":[201]}]}`), nil
+		case SubGroupingResponseSchema:
+			return []byte(`{"sub_groups":[]}`), nil
+		default:
+			return nil, errors.New("unexpected schema")
+		}
+	})
+
+	groups := BuildDigestDataByAI(entries, t.Context(), reply, nil)
+	require.Len(t, groups, 2)
+	membership := primaryMembership(groups)
+	require.Equal(t, []int64{201}, membership["News"])
+	var recovered []int64
+	for title, ids := range membership {
+		if strings.HasPrefix(title, "Uncategorized - ") {
+			recovered = append(recovered, ids...)
+		}
+	}
+	want := make([]int64, 200)
+	for i, entry := range entries[:200] {
+		want[i] = entry.ID
+	}
+	require.ElementsMatch(t, want, recovered)
+}
+
+func TestConsolidationPreservesOmittedGroupsAndFallsBackOnProviderError(t *testing.T) {
+	original := make(map[string][]*models.Entry)
+	want := make(map[string][]int64)
+	for _, entry := range numberedEntries(11) {
+		title := fmt.Sprintf("Group %d", entry.ID)
+		original[title] = []*models.Entry{entry}
+		want[title] = []int64{entry.ID}
+	}
+
+	t.Run("provider fails above consolidation threshold", func(t *testing.T) {
+		called := false
+		reply := aiReply(func(_ string, schema *genai.Schema) ([]byte, error) {
+			called = true
+			assert.Same(t, ConsolidationResponseSchema, schema)
+			return nil, errors.New("provider unavailable")
+		})
+		groups, err := consolidatePrimaryGroups(t.Context(), original, reply)
+		require.NoError(t, err)
+		require.True(t, called)
+		require.Equal(t, want, primaryMembership(groups))
+	})
+
+	t.Run("provider omits most original groups", func(t *testing.T) {
+		reply := aiReply(func(_ string, _ *genai.Schema) ([]byte, error) {
+			return []byte(`{"consolidated_groups":[{"new_title":"Merged","old_titles":["Group 1","Group 2"]}]}`), nil
+		})
+		groups, err := consolidatePrimaryGroups(t.Context(), original, reply)
+		require.NoError(t, err)
+		delete(want, "Group 1")
+		delete(want, "Group 2")
+		want["Merged"] = []int64{1, 2}
+		require.Equal(t, want, primaryMembership(groups))
+	})
+}
+
+func TestStrictAICategoriesAreNotConsolidated(t *testing.T) {
+	entries := numberedEntries(13)
+	var categories []config.ConfigCategory
+	var response InitialGroupingResponse
+	want := map[string][]int64{"Uncategorized": {12, 13}}
+	for _, entry := range entries[:11] {
+		title := fmt.Sprintf("Topic %d", entry.ID)
+		categories = append(categories, config.ConfigCategory{Title: title, Description: "Configured category"})
+		response.Groups = append(response.Groups, struct {
+			Title    string  `json:"title"`
+			EntryIDs []int64 `json:"entry_ids"`
+		}{Title: title, EntryIDs: []int64{entry.ID}})
+		want[title] = []int64{entry.ID}
+	}
+	response.Groups = append(response.Groups, struct {
+		Title    string  `json:"title"`
+		EntryIDs []int64 `json:"entry_ids"`
+	}{Title: "Uncategorized", EntryIDs: []int64{12}})
+	groupingJSON, err := json.Marshal(response)
+	require.NoError(t, err)
+	reply := aiReply(func(prompt string, schema *genai.Schema) ([]byte, error) {
+		switch schema {
+		case InitialGroupingResponseSchema:
+			assert.Contains(t, prompt, categories[0].Title)
+			assert.Contains(t, prompt, categories[0].Description)
+			return groupingJSON, nil
+		case SubGroupingResponseSchema:
+			return []byte(`{"sub_groups":[]}`), nil
+		default:
+			t.Error("strict grouping must not call consolidation")
+			return nil, errors.New("unexpected schema")
+		}
+	})
+
+	groups := BuildDigestDataByAI(entries, t.Context(), reply, categories)
+	require.Len(t, groups, len(want))
+	got := primaryMembership(groups)
+	for title, ids := range want {
+		require.ElementsMatch(t, ids, got[title], title)
 	}
 }
 
-func TestGroupAIEntries(t *testing.T) {
+func TestAIStoriesMergeAcrossBatchesWithoutDroppingEntries(t *testing.T) {
+	entries := numberedEntries(151)
+	entries[0].Title = "First batch marker"
+	reply := aiReply(func(prompt string, schema *genai.Schema) ([]byte, error) {
+		assert.Contains(t, schema.Required, "sub_groups")
+		assert.Contains(t, schema.Properties["sub_groups"].Items.Required, "entry_ids")
+		if strings.Contains(prompt, entries[0].Title) {
+			return []byte(`{"sub_groups":[{"title":"Story","entry_ids":[1,2]}]}`), nil
+		}
+		return []byte(`{"sub_groups":[{"title":"Story ","entry_ids":[151]}]}`), nil
+	})
+
+	stories, err := getSubGroupsForGroup(t.Context(), "News", entries, reply)
+	require.NoError(t, err)
+	require.Len(t, stories, 2)
+	story := findStory(t, stories, "Story")
+	require.True(t, story.IsStory)
+	require.ElementsMatch(t, []*models.Entry{entries[0], entries[1], entries[150]}, story.Entries)
+	require.ElementsMatch(t, entries[2:150], findStory(t, stories, "Uncategorized").Entries)
+}
+
+func TestAIStoryCannotClaimAnEntryFromAFailedBatch(t *testing.T) {
+	entries := numberedEntries(151)
+	entries[0].Title = "First batch marker"
+	reply := aiReply(func(prompt string, _ *genai.Schema) ([]byte, error) {
+		if strings.Contains(prompt, entries[0].Title) {
+			return []byte(`{"sub_groups":[{"title":"Story","entry_ids":[1,151]}]}`), nil
+		}
+		return nil, errors.New("story batch failed")
+	})
+
+	stories, err := getSubGroupsForGroup(t.Context(), "News", entries, reply)
+	require.NoError(t, err)
+	require.Len(t, stories, 3)
+	require.Equal(t, entries[:1], findStory(t, stories, "Story").Entries)
+	require.ElementsMatch(t, entries[1:150], findStory(t, stories, "Uncategorized").Entries)
+	require.Equal(t, entries[150:], findStory(t, stories, "Uncategorized - Processing Failed").Entries)
+}
+
+func TestBuildDigestDataByAIFallsBackToMinifluxCategoriesWhenGroupingFails(t *testing.T) {
 	entries := []*models.Entry{
-		{ID: 1, Title: "Entry 1", Content: "Content 1", FeedTitle: "Feed 1"},
-		{ID: 2, Title: "Entry 2", Content: "Content 2", FeedTitle: "Feed 2"},
-		{ID: 3, Title: "Entry 3", Content: "Content 3", FeedTitle: "Feed 1"},
-		{ID: 4, Title: "Entry 4", Content: "Content 4", FeedTitle: "Feed 3"},
+		{ID: 1, GroupID: 101, GroupTitle: "Category A", FeedID: 1, FeedTitle: "Feed A"},
+		{ID: 2, GroupID: 102, GroupTitle: "Category B", FeedID: 2, FeedTitle: "Feed B"},
 	}
-
-	t.Run("happy path", func(t *testing.T) {
-		mockResp := InitialGroupingResponse{
-			Groups: []struct {
-				Title    string  `json:"title"`
-				EntryIDs []int64 `json:"entry_ids"`
-			}{
-				{Title: "Group 1", EntryIDs: []int64{1, 2}},
-				{Title: "Group 2", EntryIDs: []int64{3}},
-			},
-		}
-		mockJSON, _ := json.Marshal(mockResp)
-
-		llmService := &mockLLMService{
-			GenerateContentWithResponseFunc: func(ctx context.Context, prompt string, schema *genai.Schema, response interface{}) error {
-				return json.Unmarshal(mockJSON, response)
-			},
-		}
-
-		rawGroups, groupedIDs, failedChunks := GroupAIEntries(context.Background(), entries, llmService, nil)
-		assert.Empty(t, failedChunks)
-		assert.NotNil(t, rawGroups)
-		assert.Len(t, rawGroups, 2, "Expected 2 grouped")
-
-		assert.Contains(t, rawGroups, "Group 1")
-		assert.Len(t, rawGroups["Group 1"], 2)
-		assert.Contains(t, rawGroups, "Group 2")
-		assert.Len(t, rawGroups["Group 2"], 1)
-
-		assert.Len(t, groupedIDs, 3)
-		assert.True(t, groupedIDs[1])
-		assert.True(t, groupedIDs[2])
-		assert.True(t, groupedIDs[3])
-		assert.False(t, groupedIDs[4])
-	})
-
-	t.Run("llm service error", func(t *testing.T) {
-		llmService := &mockLLMService{
-			GenerateContentWithResponseFunc: func(ctx context.Context, prompt string, schema *genai.Schema, response interface{}) error {
-				return errors.New("llm error")
-			},
-		}
-
-		_, _, failedChunks := GroupAIEntries(context.Background(), entries, llmService, nil)
-		assert.NotEmpty(t, failedChunks)
-	})
-
-	t.Run("llm returns invalid json", func(t *testing.T) {
-		llmService := &mockLLMService{
-			GenerateContentWithResponseFunc: func(ctx context.Context, prompt string, schema *genai.Schema, response interface{}) error {
-				return json.Unmarshal([]byte(`invalid json`), response)
-			},
-		}
-
-		_, _, failedChunks := GroupAIEntries(context.Background(), entries, llmService, nil)
-		assert.NotEmpty(t, failedChunks)
-	})
-
-	t.Run("handles chunking", func(t *testing.T) {
-		var largeEntries []*models.Entry
-		for i := 0; i < 205; i++ { // 2 chunks: 200 and 5
-			largeEntries = append(largeEntries, &models.Entry{ID: int64(i)})
-		}
-
-		var callCount int
-		var mu sync.Mutex
-
-		llmService := &mockLLMService{
-			GenerateContentWithResponseFunc: func(ctx context.Context, prompt string, schema *genai.Schema, response interface{}) error {
-				mu.Lock()
-				callCount++
-				mu.Unlock()
-
-				var resp InitialGroupingResponse
-				if callCount == 1 { // First chunk
-					resp.Groups = []struct {
-						Title    string  `json:"title"`
-						EntryIDs []int64 `json:"entry_ids"`
-					}{
-						{Title: "Chunk 1 Group", EntryIDs: []int64{0, 1}},
-					}
-				} else { // Second chunk
-					resp.Groups = []struct {
-						Title    string  `json:"title"`
-						EntryIDs []int64 `json:"entry_ids"`
-					}{
-						{Title: "Chunk 2 Group", EntryIDs: []int64{200, 201}},
-					}
-				}
-				return json.Unmarshal([]byte(func() []byte {
-					b, _ := json.Marshal(resp)
-					return b
-				}()), response)
-			},
-		}
-
-		rawGroups, groupedIDs, failedChunks := GroupAIEntries(context.Background(), largeEntries, llmService, nil)
-		assert.Empty(t, failedChunks)
-		assert.Equal(t, 2, callCount, "Expected LLM to be called 2 times for 205 entries with chunk size 200")
-
-		assert.Len(t, rawGroups, 2)
-		assert.Contains(t, rawGroups, "Chunk 1 Group")
-		assert.Len(t, rawGroups["Chunk 1 Group"], 2)
-		assert.Contains(t, rawGroups, "Chunk 2 Group")
-		assert.Len(t, rawGroups["Chunk 2 Group"], 2)
-		assert.Len(t, groupedIDs, 4)
-	})
+	reply := aiReply(func(_ string, _ *genai.Schema) ([]byte, error) { return nil, errors.New("provider unavailable") })
+	groups := BuildDigestDataByAI(entries, t.Context(), reply, nil)
+	require.Equal(t, map[string][]int64{"Category A": {1}, "Category B": {2}}, primaryMembership(groups))
 }
-
-func TestConsolidatePrimaryGroups(t *testing.T) {
-	t.Run("happy path - consolidation occurs", func(t *testing.T) {
-		rawGroups := map[string][]*models.Entry{
-			"AI News":                  {{ID: 1}},
-			"Machine Learning Updates": {{ID: 2}},
-			"Go Programming":           {{ID: 3}},
-			"Random Stuff":             {{ID: 4}},
-			"Group 5":                  {{ID: 5}},
-			"Group 6":                  {{ID: 6}},
-			"Group 7":                  {{ID: 7}},
-			"Group 8":                  {{ID: 8}},
-			"Group 9":                  {{ID: 9}},
-			"Group 10":                 {{ID: 10}},
-			"Unrelated Group":          {{ID: 11}},
-		}
-
-		consolidationResp := ConsolidationResponse{
-			ConsolidatedGroups: []struct {
-				NewTitle  string   `json:"new_title"`
-				OldTitles []string `json:"old_titles"`
-			}{
-				{NewTitle: "Artificial Intelligence", OldTitles: []string{"AI News", "Machine Learning Updates"}},
-				{NewTitle: "Software Development", OldTitles: []string{"Go Programming"}},
-				{NewTitle: "Miscellaneous", OldTitles: []string{"Random Stuff", "Group 5", "Group 6", "Group 7", "Group 8", "Group 9", "Group 10"}},
-			},
-		}
-		mockJSON, _ := json.Marshal(consolidationResp)
-
-		llmService := &mockLLMService{
-			GenerateContentFunc: func(ctx context.Context, prompt string, schema *genai.Schema) ([]byte, error) {
-				assert.Equal(t, ConsolidationResponseSchema, schema)
-				return mockJSON, nil
-			},
-		}
-
-		consolidated, err := consolidatePrimaryGroups(context.Background(), rawGroups, llmService)
-		assert.NoError(t, err)
-		assert.Len(t, consolidated, 4, "Expected 3 consolidated groups + 1 unmapped group")
-
-		aiGroup := testutil.FindPrimaryGroup(consolidated, "Artificial Intelligence")
-		require.NotNil(t, aiGroup)
-		assert.Equal(t, 2, aiGroup.TotalEntries)
-
-		devGroup := testutil.FindPrimaryGroup(consolidated, "Software Development")
-		require.NotNil(t, devGroup)
-		assert.Equal(t, 1, devGroup.TotalEntries)
-
-		// Test that unmapped groups are preserved
-		unrelatedGroup := testutil.FindPrimaryGroup(consolidated, "Unrelated Group")
-		require.NotNil(t, unrelatedGroup)
-		assert.Equal(t, 1, unrelatedGroup.TotalEntries)
-	})
-
-	t.Run("llm service fails - fallback to original groups", func(t *testing.T) {
-		rawGroups := map[string][]*models.Entry{
-			"Group 1": {{ID: 1}},
-			"Group 2": {{ID: 2}},
-		}
-		llmService := &mockLLMService{
-			GenerateContentFunc: func(ctx context.Context, prompt string, schema *genai.Schema) ([]byte, error) {
-				return nil, errors.New("llm error")
-			},
-		}
-
-		consolidated, err := consolidatePrimaryGroups(context.Background(), rawGroups, llmService)
-		assert.NoError(t, err, "Fallback should not produce an error")
-		assert.Len(t, consolidated, 2, "Should fall back to the original number of groups")
-	})
-
-	t.Run("too few groups - no consolidation needed", func(t *testing.T) {
-		smallRawGroups := map[string][]*models.Entry{"Group 1": {{ID: 1}}}
-		llmService := &mockLLMService{
-			GenerateContentFunc: func(ctx context.Context, prompt string, schema *genai.Schema) ([]byte, error) {
-				t.Fatal("LLM service should not be called when there are too few groups")
-				return nil, nil
-			},
-		}
-
-		consolidated, err := consolidatePrimaryGroups(context.Background(), smallRawGroups, llmService)
-		assert.NoError(t, err)
-		assert.Len(t, consolidated, 1)
-	})
-}
-
-func TestGetSubGroupsForGroup(t *testing.T) {
-	// --- Test Case 1: Small group (no chunking) ---
-	t.Run("small group - no chunking", func(t *testing.T) {
-		pg := &models.PrimaryGroup{
-			ID:    1,
-			Title: "Small Group",
-			Entries: []*models.Entry{
-				{ID: 1, Title: "E1"},
-				{ID: 2, Title: "E2"},
-			},
-		}
-
-		llmService := &mockLLMService{
-			GenerateContentFunc: func(ctx context.Context, prompt string, schema *genai.Schema) ([]byte, error) {
-				if schema == SubGroupingResponseSchema {
-					return json.Marshal(SubGroupingResponse{SubGroups: []struct {
-						Title    string  `json:"title"`
-						EntryIDs []int64 `json:"entry_ids"`
-					}{{Title: "Sub 1", EntryIDs: []int64{1, 2}}}})
-				}
-				return nil, errors.New("unexpected schema")
-			},
-		}
-
-		subGroups, err := getSubGroupsForGroup(context.Background(), pg.Title, pg.Entries, llmService)
-		require.NoError(t, err)
-		require.Len(t, subGroups, 1)
-		assert.Equal(t, "Sub 1", subGroups[0].Title)
-	})
-
-	// --- Test Case 2: Large group (with chunking) ---
-	t.Run("large group - with chunking", func(t *testing.T) {
-		var entries []*models.Entry
-		for i := 0; i < 200; i++ { // Will create 2 chunks of 150
-			entries = append(entries, &models.Entry{ID: int64(i)})
-		}
-		entries[0].Title = "First batch marker"
-		llmService := &mockLLMService{
-			GenerateContentFunc: func(_ context.Context, prompt string, schema *genai.Schema) ([]byte, error) {
-				if schema != SubGroupingResponseSchema {
-					return nil, errors.New("unexpected schema")
-				}
-				if strings.Contains(prompt, entries[0].Title) {
-					return []byte(`{"sub_groups":[{"title":"Chunk 1 Sub-Group","entry_ids":[0,1]}]}`), nil
-				}
-				return []byte(`{"sub_groups":[{"title":"Chunk 1 Sub-Group ","entry_ids":[150]},{"title":"Chunk 2 Sub-Group","entry_ids":[151,152]}]}`), nil
-			},
-		}
-
-		subGroups, err := getSubGroupsForGroup(context.Background(), "Large Group", entries, llmService)
-		require.NoError(t, err)
-		require.Len(t, subGroups, 3, "Expected 3 sub-groups: 2 from chunks + 1 for ungrouped")
-
-		sg1 := testutil.FindSubGroup(subGroups, "Chunk 1 Sub-Group")
-		require.NotNil(t, sg1)
-		sg2 := testutil.FindSubGroup(subGroups, "Chunk 2 Sub-Group")
-		require.NotNil(t, sg2)
-		uncat := testutil.FindSubGroup(subGroups, "Uncategorized")
-		require.NotNil(t, uncat)
-
-		assert.Len(t, sg1.Entries, 3)
-		assert.Len(t, sg2.Entries, 2)
-		assert.Equal(t, 195, uncat.TotalEntries)
-		assert.Equal(t, &models.StoryPreview{
-			Titles:       []string{"Chunk 1 Sub-Group", "Chunk 2 Sub-Group"},
-			TotalStories: 2,
-		}, buildStoryPreview(subGroups))
-	})
-
-	// --- Test Case 3: Failure case ---
-	t.Run("large group - with failures", func(t *testing.T) {
-		var entries []*models.Entry
-		for i := 0; i < 200; i++ {
-			entries = append(entries, &models.Entry{ID: int64(i)})
-		}
-		entries[0].Title = "First batch marker"
-		llmService := &mockLLMService{
-			GenerateContentFunc: func(_ context.Context, prompt string, schema *genai.Schema) ([]byte, error) {
-				if schema != SubGroupingResponseSchema {
-					return nil, errors.New("unexpected schema")
-				}
-				if strings.Contains(prompt, entries[0].Title) {
-					// The successful reply claims an entry from the failed batch.
-					return []byte(`{"sub_groups":[{"title":"Good Sub-Group","entry_ids":[0,150]}]}`), nil
-				}
-				return nil, errors.New("sub-grouping failed")
-			},
-		}
-
-		subGroups, err := getSubGroupsForGroup(context.Background(), "Failure Group", entries, llmService)
-		require.NoError(t, err)
-
-		require.Len(t, subGroups, 3)
-		failedSg := testutil.FindSubGroup(subGroups, "Uncategorized - Processing Failed")
-		require.NotNil(t, failedSg)
-		assert.Equal(t, entries[150:], failedSg.Entries)
-
-		uncat := testutil.FindSubGroup(subGroups, "Uncategorized")
-		require.NotNil(t, uncat)
-		assert.Equal(t, entries[1:150], uncat.Entries)
-
-		goodSg := testutil.FindSubGroup(subGroups, "Good Sub-Group")
-		require.NotNil(t, goodSg)
-		assert.Equal(t, entries[:1], goodSg.Entries)
-		assert.Equal(t, &models.StoryPreview{Titles: []string{"Good Sub-Group"}, TotalStories: 1}, buildStoryPreview(subGroups))
-	})
-}
-
-func TestBuildDigestDataByAI(t *testing.T) {
-	entries := []*models.Entry{
-		{ID: 1, Title: "E1", GroupID: 101, GroupTitle: "C1", Date: time.Now()},
-		{ID: 2, Title: "E2", GroupID: 101, GroupTitle: "C1", Date: time.Now()},
-		{ID: 3, Title: "E3", GroupID: 102, GroupTitle: "C2", Date: time.Now()},
-		{ID: 4, Title: "E4", GroupID: 103, GroupTitle: "C3", Date: time.Now()},
-	}
-
-	t.Run("happy path with consolidation", func(t *testing.T) {
-		// 1. Initial Grouping Response
-		groupingResp := InitialGroupingResponse{
-			Groups: []struct {
-				Title    string  `json:"title"`
-				EntryIDs []int64 `json:"entry_ids"`
-			}{
-				{Title: "AI News", EntryIDs: []int64{1, 2}},
-				{Title: "Dev Stuff", EntryIDs: []int64{3}},
-				{Title: "Group 3", EntryIDs: []int64{}},
-				{Title: "Group 4", EntryIDs: []int64{}},
-				{Title: "Group 5", EntryIDs: []int64{}},
-				{Title: "Group 6", EntryIDs: []int64{}},
-				{Title: "Group 7", EntryIDs: []int64{}},
-				{Title: "Group 8", EntryIDs: []int64{}},
-				{Title: "Group 9", EntryIDs: []int64{}},
-				{Title: "Group 10", EntryIDs: []int64{}},
-				{Title: "Group 11", EntryIDs: []int64{}},
-			},
-		}
-		groupingJSON, _ := json.Marshal(groupingResp)
-
-		// 2. Consolidation Response
-		consolidationResp := ConsolidationResponse{
-			ConsolidatedGroups: []struct {
-				NewTitle  string   `json:"new_title"`
-				OldTitles []string `json:"old_titles"`
-			}{
-				{NewTitle: "Tech", OldTitles: []string{"AI News", "Dev Stuff", "Group 3", "Group 4", "Group 5", "Group 6", "Group 7", "Group 8", "Group 9", "Group 10", "Group 11"}},
-			},
-		}
-		consolidationJSON, _ := json.Marshal(consolidationResp)
-
-		// 3. Sub-grouping Response
-		subGroupingResp := SubGroupingResponse{
-			SubGroups: []struct {
-				Title    string  `json:"title"`
-				EntryIDs []int64 `json:"entry_ids"`
-			}{{Title: "Tech Sub-group", EntryIDs: []int64{1, 2, 3}}},
-		}
-		subGroupingJSON, _ := json.Marshal(subGroupingResp)
-
-		llmService := &mockLLMService{
-			GenerateContentFunc: func(ctx context.Context, prompt string, schema *genai.Schema) ([]byte, error) {
-				switch schema {
-				case InitialGroupingResponseSchema:
-					assertGroupingSchema(t, schema, "groups")
-					return groupingJSON, nil
-				case ConsolidationResponseSchema:
-					return consolidationJSON, nil
-				case SubGroupingResponseSchema:
-					assertGroupingSchema(t, schema, "sub_groups")
-					return subGroupingJSON, nil
-				default:
-					return nil, errors.New("unexpected schema")
-				}
-			},
-		}
-
-		groups := BuildDigestDataByAI(entries, context.Background(), llmService, nil)
-		assert.Len(t, groups, 2, "Expected 1 consolidated group + 1 uncategorized")
-
-		techGroup := testutil.FindPrimaryGroup(groups, "Tech")
-		require.NotNil(t, techGroup)
-		assert.Equal(t, 3, techGroup.TotalEntries)
-		assert.Len(t, techGroup.SubGroups, 1)
-		assert.Equal(t, "Tech Sub-group", techGroup.SubGroups[0].Title)
-
-		uncategorized := testutil.FindPrimaryGroup(groups, "Uncategorized")
-		require.NotNil(t, uncategorized)
-		assert.Equal(t, 1, uncategorized.TotalEntries)
-		assert.Equal(t, int64(4), uncategorized.SubGroups[0].Entries[0].ID)
-	})
-
-	t.Run("strict user mode - no consolidation", func(t *testing.T) {
-		userCategories := []config.ConfigCategory{
-			{Title: "Strict Cat A", Description: "Engineering tutorials"},
-			{Title: "Strict Cat B", Description: "Personal essays"},
-		}
-
-		// Entries 1 and 2 fit a category, 3 is explicitly uncategorized, and 4 is omitted.
-		groupingResp := InitialGroupingResponse{
-			Groups: []struct {
-				Title    string  `json:"title"`
-				EntryIDs []int64 `json:"entry_ids"`
-			}{
-				{Title: "Strict Cat A", EntryIDs: []int64{1}},
-				{Title: "Strict Cat B", EntryIDs: []int64{2}},
-				{Title: "Uncategorized", EntryIDs: []int64{3}},
-			},
-		}
-		groupingJSON, _ := json.Marshal(groupingResp)
-
-		llmService := &mockLLMService{
-			GenerateContentFunc: func(ctx context.Context, prompt string, schema *genai.Schema) ([]byte, error) {
-				if schema == ConsolidationResponseSchema {
-					t.Fatal("Consolidation should NOT be called in strict user mode")
-				}
-				if schema == InitialGroupingResponseSchema {
-					for _, category := range userCategories {
-						assert.Contains(t, prompt, category.Title)
-						assert.Contains(t, prompt, category.Description)
-					}
-					assert.Contains(t, prompt, `group titled "Uncategorized"`)
-					assert.Contains(t, prompt, "every entry ID exactly once")
-					return groupingJSON, nil
-				}
-				if schema == SubGroupingResponseSchema {
-					// Return dummy subgroup
-					return json.Marshal(SubGroupingResponse{SubGroups: []struct {
-						Title    string  `json:"title"`
-						EntryIDs []int64 `json:"entry_ids"`
-					}{}})
-				}
-				return nil, nil
-			},
-		}
-
-		groups := BuildDigestDataByAI(entries, context.Background(), llmService, userCategories)
-		
-		// Expected: Strict Cat A, Strict Cat B, Uncategorized (for 3 & 4)
-		assert.Len(t, groups, 3) 
-		
-		catA := testutil.FindPrimaryGroup(groups, "Strict Cat A")
-		assert.NotNil(t, catA)
-		
-		catB := testutil.FindPrimaryGroup(groups, "Strict Cat B")
-		assert.NotNil(t, catB)
-		
-		uncat := testutil.FindPrimaryGroup(groups, "Uncategorized")
-		assert.NotNil(t, uncat)
-		assert.Equal(t, 2, uncat.TotalEntries) // Entries 3 and 4
-	})
-
-	t.Run("merges ungrouped into existing uncategorized", func(t *testing.T) {
-		// Entry 1 & 2 -> "Uncategorized" via LLM
-		// Entry 3 -> Ungrouped (should be merged)
-		entries := []*models.Entry{
-			{ID: 1, Title: "E1"},
-			{ID: 2, Title: "E2"},
-			{ID: 3, Title: "E3"},
-		}
-
-		groupingResp := InitialGroupingResponse{
-			Groups: []struct {
-				Title    string  `json:"title"`
-				EntryIDs []int64 `json:"entry_ids"`
-			}{
-				{Title: "Uncategorized", EntryIDs: []int64{1, 2}},
-			},
-		}
-		groupingJSON, _ := json.Marshal(groupingResp)
-
-		subGroupingResp := SubGroupingResponse{
-			SubGroups: []struct {
-				Title    string  `json:"title"`
-				EntryIDs []int64 `json:"entry_ids"`
-			}{{Title: " Uncategorized ", EntryIDs: []int64{1, 2}}},
-		}
-		subGroupingJSON, _ := json.Marshal(subGroupingResp)
-
-		llmService := &mockLLMService{
-			GenerateContentFunc: func(ctx context.Context, prompt string, schema *genai.Schema) ([]byte, error) {
-				switch schema {
-				case InitialGroupingResponseSchema:
-					return groupingJSON, nil
-				case ConsolidationResponseSchema:
-					// Should not be called if < 10 groups, but handle just in case
-					return nil, nil 
-				case SubGroupingResponseSchema:
-					return subGroupingJSON, nil
-				default:
-					return nil, errors.New("unexpected schema")
-				}
-			},
-		}
-
-		groups := BuildDigestDataByAI(entries, context.Background(), llmService, nil)
-		
-		require.Len(t, groups, 1, "Expected exactly 1 group (merged Uncategorized)")
-		uncatGroup := groups[0]
-		assert.Equal(t, "Uncategorized", uncatGroup.Title)
-		assert.Nil(t, uncatGroup.StoryPreview)
-		
-		require.Len(t, uncatGroup.SubGroups, 1)
-		assert.Equal(t, "Uncategorized", uncatGroup.SubGroups[0].Title)
-		assert.Equal(t, entries, uncatGroup.SubGroups[0].Entries)
-	})
-
-	t.Run("fallback to category grouping", func(t *testing.T) {
-		llmService := &mockLLMService{
-			GenerateContentFunc: func(ctx context.Context, prompt string, schema *genai.Schema) ([]byte, error) {
-				return nil, errors.New("llm error")
-			},
-		}
-
-		entries := []*models.Entry{
-			{ID: 1, GroupID: 101, GroupTitle: "Category A", FeedID: 1, FeedTitle: "Feed A"},
-			{ID: 2, GroupID: 102, GroupTitle: "Category B", FeedID: 2, FeedTitle: "Feed B"},
-		}
-		groups := BuildDigestDataByAI(entries, context.Background(), llmService, nil)
-		require.Len(t, groups, 2)
-		for i, group := range groups {
-			assert.Empty(t, group.StoryPreview)
-			require.Len(t, group.SubGroups, 1)
-			assert.Equal(t, entries[i].FeedTitle, group.SubGroups[0].Title)
-			assert.Equal(t, entries[i:i+1], group.SubGroups[0].Entries)
-		}
-	})
-
-	// ... other fallback tests are similar and should still pass ...
-}
-

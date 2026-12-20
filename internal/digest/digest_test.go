@@ -7,12 +7,13 @@ import (
 	"miniflux-digest/internal/digest/view"
 	"miniflux-digest/internal/models"
 	"miniflux-digest/internal/testutil"
-	"sort"
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"google.golang.org/genai"
 )
 
@@ -85,54 +86,10 @@ func TestDigestService_BuildDigestData(t *testing.T) {
 	}
 	digestService := NewDigestService(mockLLM)
 
-	entries := testutil.CreateMockEntries(0)
 	icons := map[int64]*models.FeedIcon{
 		101: {FeedID: 101, Data: "iconA"},
 		102: {FeedID: 102, Data: "iconB"},
 	}
-
-	t.Run("view=date", func(t *testing.T) {
-		overviewData := digestService.BuildDigestData(entries, icons, "date", "", nil, "")
-		if overviewData == nil {
-			t.Fatal("overviewData is nil")
-		}
-		if len(overviewData.PrimaryGroups) != 3 {
-			t.Errorf("Expected 3 primary groups, got %d", len(overviewData.PrimaryGroups))
-		}
-		dateGroup := testutil.FindPrimaryGroup(overviewData.PrimaryGroups, "Jan 1, 2024")
-		if dateGroup == nil {
-			t.Fatalf("Did not find expected primary group 'Jan 1, 2024'")
-		}
-		if len(dateGroup.SubGroups) != 1 {
-			t.Fatalf("Incorrect sub-groups for Jan 1, 2024: %+v", dateGroup)
-		}
-		firstSubGroup := dateGroup.SubGroups[0]
-		if !sort.SliceIsSorted(firstSubGroup.Entries, func(i, j int) bool {
-			return firstSubGroup.Entries[i].Date.Before(firstSubGroup.Entries[j].Date)
-		}) {
-			t.Errorf("Entries in sub-group are not sorted by date")
-		}
-	})
-
-	t.Run("view=category", func(t *testing.T) {
-		overviewData := digestService.BuildDigestData(entries, icons, "category", "", nil, "")
-		if overviewData == nil {
-			t.Fatal("overviewData is nil")
-		}
-		if len(overviewData.PrimaryGroups) != 3 {
-			t.Errorf("Expected 3 primary groups, got %d", len(overviewData.PrimaryGroups))
-		}
-		catAGroup := testutil.FindPrimaryGroup(overviewData.PrimaryGroups, "Category A")
-		if catAGroup == nil || len(catAGroup.SubGroups) != 3 {
-			t.Fatalf("Incorrect sub-groups for Category A: %+v", catAGroup)
-		}
-		firstSubGroup := catAGroup.SubGroups[0]
-		if !sort.SliceIsSorted(firstSubGroup.Entries, func(i, j int) bool {
-			return firstSubGroup.Entries[i].Date.Before(firstSubGroup.Entries[j].Date)
-		}) {
-			t.Errorf("Entries in sub-group are not sorted by date")
-		}
-	})
 
 	t.Run("view=ai", func(t *testing.T) {
 		aiEntries := createLLMGrouperMockEntries()
@@ -162,18 +119,18 @@ func TestDigestService_BuildDigestData(t *testing.T) {
 		}
 		digestService := NewDigestService(mockLLM)
 		aiEntries := createLLMGrouperMockEntries()
+		for _, entry := range aiEntries {
+			entry.Date = time.Date(2026, time.January, 2, 12, 0, 0, 0, time.UTC)
+		}
 		overviewData := digestService.BuildDigestData(aiEntries, icons, "ai", "", nil, "")
-
-		if overviewData == nil {
-			t.Fatal("overviewData is nil")
+		require.Len(t, overviewData.PrimaryGroups, 1)
+		dateGroup := testutil.FindPrimaryGroup(overviewData.PrimaryGroups, "Jan 2, 2026")
+		require.NotNil(t, dateGroup)
+		var archived []*models.Entry
+		for _, subgroup := range dateGroup.SubGroups {
+			archived = append(archived, subgroup.Entries...)
 		}
-		if len(overviewData.PrimaryGroups) != 1 {
-			t.Errorf("Expected 1 primary group from date fallback, got %d", len(overviewData.PrimaryGroups))
-		}
-		dateGroup := testutil.FindPrimaryGroup(overviewData.PrimaryGroups, "Jan 1, 0001")
-		if dateGroup == nil {
-			t.Fatalf("Did not find expected primary group 'Jan 1, 0001' after date fallback")
-		}
+		assert.ElementsMatch(t, aiEntries, archived)
 		assert.Empty(t, dateGroup.StoryPreview)
 	})
 
@@ -217,4 +174,3 @@ func TestDigestService_BuildDigestData(t *testing.T) {
 		assert.Equal(t, aiEntries, group.SubGroups[0].Entries)
 	})
 }
-

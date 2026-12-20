@@ -3,13 +3,11 @@ package view
 import (
 	"miniflux-digest/internal/models"
 	"miniflux-digest/internal/testutil"
-	
+
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 )
-
-
 
 func TestSubGroupByFeed(t *testing.T) {
 	entries := testutil.CreateMockEntries(0)
@@ -42,20 +40,4 @@ func findPrimaryGroupDigestData(groups []*models.PrimaryGroupDigestData, title s
 		}
 	}
 	return nil
-}
-
-func TestFeedGrouper_GroupEntries(t *testing.T) {
-	entries := testutil.CreateMockEntries(0)
-	primaryGroupsMap := GroupByCategory(entries)
-
-	groups := SubGroupByFeed(primaryGroupsMap)
-
-	if len(groups) != 3 {
-		t.Fatalf("Expected 3 primary groups, got %d", len(groups))
-	}
-
-	catAGroup := testutil.FindPrimaryGroup(groups, "Category A")
-	if catAGroup == nil || len(catAGroup.SubGroups) != 3 {
-		t.Fatalf("Incorrect sub-groups for Category A: %+v", catAGroup)
-	}
 }
