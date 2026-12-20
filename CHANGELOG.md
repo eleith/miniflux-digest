@@ -4,10 +4,12 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-20
+
 ### Changed
 
+- **Breaking configuration change:** Replace the family-accent theme matrix with ten [color themes](docs/themes.md). Before restarting, replace any retired `ui.theme` ID with a supported ID or `default`. Unknown IDs still fail validation. Saved archives keep their original appearance.
 - Make visited articles easier to spot, clarify hover and keyboard focus, and make article shortcuts follow the focused article.
-- Replace the family-accent theme matrix with ten [color themes](docs/themes.md). If you use a retired theme ID, update `ui.theme` before starting the app; unknown IDs still fail validation.
 - Run the development Docker Compose stack through fnox to load secrets from the local keychain.
 
 ## [1.3.0] - 2026-12-11
@@ -53,6 +55,7 @@ Saved archives keep their original appearance and behavior unless regenerated.
 
 - Update Go networking and text dependencies, gRPC, OpenTelemetry, and go-mail to address security advisories.
 
-[Unreleased]: https://git.eleith.com/eleith/miniflux-digest/compare/v1.3.0...main
+[Unreleased]: https://git.eleith.com/eleith/miniflux-digest/compare/v1.4.0...main
+[1.4.0]: https://git.eleith.com/eleith/miniflux-digest/compare/v1.3.0...v1.4.0
 [1.3.0]: https://git.eleith.com/eleith/miniflux-digest/compare/v1.2.0...v1.3.0
 [1.2.0]: https://git.eleith.com/eleith/miniflux-digest/compare/v1.1.7...v1.2.0
