@@ -27,6 +27,18 @@ type DigestTemplates struct {
 	Grouped  *htmlTemplate.Template
 }
 
+type ArticleCard struct {
+	*models.Entry
+	Visited bool
+	Active  bool
+}
+
+const articleCardTemplate = "article-card.gohtml"
+
+func ParseArticleCard(page *htmlTemplate.Template) (*htmlTemplate.Template, error) {
+	return page.Funcs(TemplateFuncs).ParseFS(embedFS, articleCardTemplate)
+}
+
 func NewDigestTemplates(themeID string) (DigestTemplates, error) {
 	css, err := digestStylesheet(themeID)
 	if err != nil {
@@ -36,7 +48,7 @@ func NewDigestTemplates(themeID string) (DigestTemplates, error) {
 	funcs["digestCSS"] = func() htmlTemplate.CSS { return css }
 	const overview = "overview.gohtml"
 	const grouped = "grouped-entries.gohtml"
-	pages, err := htmlTemplate.New(overview).Funcs(funcs).ParseFS(embedFS, overview, grouped)
+	pages, err := htmlTemplate.New(overview).Funcs(funcs).ParseFS(embedFS, overview, grouped, articleCardTemplate)
 	if err != nil {
 		return DigestTemplates{}, fmt.Errorf("parse digest templates: %w", err)
 	}

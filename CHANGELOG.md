@@ -4,6 +4,10 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+### Changed
+
+- Make visited articles easier to spot, clarify hover and keyboard focus, and make article shortcuts follow the focused article.
+
 ## [1.3.0] - 2026-12-11
 
 ### Added

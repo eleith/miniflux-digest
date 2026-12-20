@@ -24,7 +24,7 @@ func digestStylesheet(id string) (template.CSS, error) {
 
 func themeStylesheet(id string) (template.CSS, error) {
 	if id == "" || id == themes.DefaultID {
-		return "", nil
+		return renderThemeStylesheet(themes.Theme{ID: themes.DefaultID})
 	}
 	catalog, err := themes.Catalog()
 	if err != nil {
@@ -47,19 +47,19 @@ var stylesheets = textTemplate.Must(textTemplate.New("stylesheets").Funcs(textTe
 		}
 		return value, nil
 	},
-}).ParseFS(staticFS, "static/default-colors.css", "static/style.css", "static/theme.css"))
+}).ParseFS(staticFS, "static/default-colors.css", "static/style.css", "static/cards.css", "static/theme.css"))
 
 func renderThemeStylesheet(preset themes.Theme) (template.CSS, error) {
-	css, err := renderCSS("theme.css", preset)
+	light, dark, err := ThemeDeclarations(preset)
 	if err != nil {
-		return "", fmt.Errorf("render theme %q: %w", preset.ID, err)
+		return "", err
 	}
-	return css, nil
+	return renderCSS("theme.css", struct{ Light, Dark template.CSS }{light, dark})
 }
 
-// PaletteCSS returns the light and dark color declarations, without selectors.
-func PaletteCSS(preset themes.Theme) (light, dark template.CSS, err error) {
-	lightTemplate, darkTemplate := "palette", "palette"
+// ThemeDeclarations returns each mode's CSS declarations without selectors.
+func ThemeDeclarations(preset themes.Theme) (light, dark template.CSS, err error) {
+	lightTemplate, darkTemplate := "lightPalette", "darkPalette"
 	if preset.ID == themes.DefaultID {
 		lightTemplate, darkTemplate = "defaultLight", "defaultDark"
 	}
@@ -71,7 +71,8 @@ func PaletteCSS(preset themes.Theme) (light, dark template.CSS, err error) {
 	if err != nil {
 		return "", "", fmt.Errorf("render %s dark palette: %w", preset.ID, err)
 	}
-	return light, dark, nil
+	return "    color-scheme: light;\n" + light,
+		"    color-scheme: dark;\n" + dark, nil
 }
 
 func renderCSS(name string, data any) (template.CSS, error) {

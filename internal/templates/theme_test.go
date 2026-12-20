@@ -12,7 +12,8 @@ import (
 func TestThemeStylesheet(t *testing.T) {
 	css, err := themeStylesheet(themes.DefaultID)
 	require.NoError(t, err)
-	require.Empty(t, css)
+	require.Contains(t, string(css), "color-scheme: light;")
+	require.Contains(t, string(css), "color-scheme: dark;")
 
 	_, err = themeStylesheet("Paper-Ember")
 	require.ErrorContains(t, err, "unknown theme")
@@ -37,18 +38,17 @@ func TestThemeStylesheetMapsPaletteRoles(t *testing.T) {
 		t.Run(mode.name, func(t *testing.T) {
 			p := mode.palette
 			for variable, value := range map[string]string{
-				"background-color":            p.PageBackground,
-				"entry-background":            p.CardBackground,
-				"entry-open-background":       p.OpenBackground,
-				"entry-active-background":     p.ActiveBackground,
-				"entry-link-focus-background": p.FocusedLinkBackground,
-				"text-color":                  p.Text,
-				"entry-meta-text-color":       p.MutedText,
-				"entry-link-color":            p.Link,
-				"entry-visited-link-color":    p.VisitedLink,
-				"entry-border-color":          p.DecorativeBorder,
-				"entry-focus-border":          p.FocusRing,
-				"entry-active-border":         p.ActiveBorder,
+				"background-color":             p.PageBackground,
+				"entry-background":             p.CardBackground,
+				"entry-active-background":      p.ActiveBackground,
+				"entry-interaction-background": p.FocusedLinkBackground,
+				"text-color":                   p.Text,
+				"entry-meta-text-color":        p.MutedText,
+				"entry-link-color":             p.Link,
+				"entry-visited-link-color":     p.VisitedLink,
+				"entry-border-color":           p.DecorativeBorder,
+				"entry-focus-border":           p.FocusRing,
+				"entry-active-border":          p.ActiveBorder,
 			} {
 				require.Contains(t, mode.css, "--"+variable+": "+value+";")
 			}

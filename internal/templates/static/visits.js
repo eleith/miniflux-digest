@@ -1,3 +1,25 @@
+const articleCardSelector = 'section.entry[data-entry-id]';
+const articleTitleSelector = 'summary.entry';
+
+function observeArticleVisits(container, markVisited) {
+    function markContainingCard(target) {
+        const card = target.closest(articleCardSelector);
+        if (card) markVisited(card);
+    }
+
+    container.addEventListener('toggle', event => {
+        if (event.target.matches('details.entry[open]')) markContainingCard(event.target);
+    }, true);
+
+    function handleLink(event) {
+        if (event.defaultPrevented || (event.type === 'auxclick' && event.button !== 1)) return;
+        if (event.target.closest('a[href]')) markContainingCard(event.target);
+    }
+
+    container.addEventListener('click', handleLink);
+    container.addEventListener('auxclick', handleLink);
+}
+
 function visitHistory(kind) {
     const {visitStatePrefix = ''} = document.body.dataset;
     const keyPrefix = `${visitStatePrefix}digestVisits:${kind}:`;

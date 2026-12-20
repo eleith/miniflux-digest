@@ -34,7 +34,7 @@ func TestThemeGalleryShowsBothModesOfEveryTheme(t *testing.T) {
 			_, afterHeading, found := strings.Cut(html, `<h3 id="`+preset.ID+`"><code>`+preset.ID+`</code></h3>`)
 			require.True(t, found, "missing theme heading")
 			pair, _, _ := strings.Cut(afterHeading, "<h3")
-			samples := strings.Split(pair, `<div class="sample"`)
+			samples := strings.Split(pair, `<div class="sample `)
 			require.Len(t, samples, 3, "expected one sample per mode")
 			checkThemeSample(t, samples[1], "Light", preset.Light)
 			checkThemeSample(t, samples[2], "Dark", preset.Dark)
@@ -47,6 +47,7 @@ func checkThemeSample(t *testing.T, sample, mode string, palette themes.Palette)
 	require.Contains(t, sample, "<h4>"+mode+" mode</h4>")
 	require.Contains(t, sample, "--background-color: "+palette.PageBackground+";")
 	require.Contains(t, sample, "--entry-link-color: "+palette.Link+";")
+	require.Contains(t, sample, `<details class="entry">`)
 }
 
 func TestThemeGalleryIsReadOnly(t *testing.T) {

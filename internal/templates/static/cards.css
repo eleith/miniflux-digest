@@ -1,0 +1,256 @@
+:where(a, button, summary):focus-visible {
+    outline: 2px solid var(--system-focus-color, var(--entry-focus-border, currentColor));
+    outline-offset: 2px;
+}
+
+section.entry {
+    --card-fill: var(--entry-background);
+    --card-interaction-fill: var(--entry-interaction-background);
+    --card-rest-border: color-mix(in srgb, var(--entry-border-color), var(--entry-focus-border) 65%);
+    --card-keyboard-color: var(--entry-focus-border);
+    --card-outline-color: var(--card-keyboard-color);
+    --card-highlight-outline: 2px var(--card-outline-pattern, solid) var(--system-focus-color, var(--card-outline-color));
+    background-color: var(--card-fill);
+    border-radius: 0.5rem;
+    margin-bottom: 1rem;
+    border: 1px solid var(--entry-border-color);
+    border-color: var(--card-border, var(--card-rest-border));
+    outline: var(--card-outline, none);
+    outline-offset: -1px;
+}
+
+section.entry.visited {
+    --card-fill: var(--entry-visited-background);
+    --card-rest-border: var(--entry-visited-border);
+    --card-keyboard-color: color-mix(in srgb, var(--entry-focus-border) 88%, var(--entry-meta-text-color));
+    --card-outline-pattern: dashed;
+    --card-interaction-fill: color-mix(in srgb, var(--entry-interaction-background) 25%, var(--entry-visited-background));
+    border-style: dashed;
+}
+
+section.entry.active {
+    --card-fill: var(--entry-active-background);
+    --card-outline-color: var(--entry-active-border);
+    --card-interaction-fill: color-mix(in srgb, var(--entry-active-background) 90%, var(--entry-active-border));
+    --card-border: transparent;
+    --card-outline: var(--card-highlight-outline);
+}
+
+/* Keep the combined state at the same specificity so input states can override it. */
+section.entry.active:where(.visited) {
+    --card-selected-visited-fill: color-mix(in srgb, var(--entry-active-background) 75%, var(--entry-visited-background));
+    --card-fill: var(--card-selected-visited-fill);
+    --card-interaction-fill: color-mix(in srgb, var(--card-selected-visited-fill) 93%, var(--entry-active-border));
+}
+
+@media (hover: hover) and (pointer: fine) {
+    section.entry:has(a[href]:hover, > details.entry > summary.entry:hover):not(:has(:focus-visible)) {
+        --card-fill: var(--card-interaction-fill);
+        --card-border: transparent;
+        --card-outline: var(--card-highlight-outline);
+    }
+
+    .topic-section > summary:hover:not(:focus-visible) {
+        background-color: var(--entry-interaction-background);
+        border-color: var(--entry-focus-border);
+    }
+
+    section.entry a[href]:not(.entry-card-link):hover {
+        text-decoration: underline;
+        text-decoration-thickness: 0.15em;
+    }
+}
+
+/* Keyboard focus shows the control outline instead of the outer card outline. */
+section.entry:has(:focus-visible) {
+    --card-fill: var(--card-interaction-fill);
+    --card-border: var(--card-rest-border);
+    --card-outline: none;
+}
+
+section.entry :is(a[href], summary.entry):focus-visible {
+    outline: 2px solid var(--system-focus-color, var(--card-keyboard-color));
+    outline-offset: 2px;
+}
+
+section.entry summary.entry:focus-visible {
+    outline-offset: -3px;
+}
+
+.topic-section > summary:focus-visible {
+    background-color: var(--entry-interaction-background);
+    outline-offset: -1px;
+}
+
+@media (forced-colors: active) {
+    :root {
+        --system-focus-color: Highlight;
+    }
+
+    section.entry.active {
+        --card-outline-pattern: dashed;
+    }
+}
+
+summary.entry,
+.entry-card-title {
+    font-size: 1.125rem;
+    font-weight: 450;
+    padding: 0.5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+}
+
+summary.entry,
+.entry-card-header {
+    border: 1px solid transparent;
+    border-radius: 0.45rem 0.45rem 0 0;
+}
+
+summary.entry {
+    color: var(--entry-link-color);
+    list-style: none;
+    position: relative;
+}
+
+.entry-card-header {
+    position: relative;
+}
+
+.entry-card-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
+.entry-card-title {
+    margin: 0;
+}
+
+.topic-section > summary {
+    margin: 1rem 0 0.5rem;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid transparent;
+    border-radius: 0.375rem;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+
+.topic-section-title {
+    display: inline;
+    font-size: 1.17em;
+    font-weight: 700;
+}
+
+.topic-section-count {
+    font-size: 0.875rem;
+    font-weight: normal;
+    color: var(--entry-meta-text-color);
+}
+
+details.entry[open] > summary.entry {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: initial;
+    border-bottom-color: var(--entry-border-color);
+}
+
+a.entry-link {
+    color: var(--entry-link-color);
+    text-decoration: none;
+}
+
+a.entry-link:visited {
+    color: var(--entry-visited-link-color);
+}
+
+.entry-meta .entry-link {
+    text-decoration: underline;
+}
+
+.entry-meta {
+    font-size: 0.875rem;
+    color: var(--entry-meta-text-color);
+    display: flex;
+    flex-direction: row;
+    gap: 0.25rem;
+    align-items: center;
+    justify-content: start;
+    border-top: 1px solid var(--entry-border-color);
+}
+
+section.entry:not(.active) .feed-icon {
+    filter: grayscale(100%);
+}
+
+.entry-meta-tab {
+    padding: 0.25rem 0.5rem;
+    border-right: 1px solid var(--entry-border-color);
+    display: flex;
+}
+
+.entry-meta-tab-feed {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
+}
+
+.entry-meta-tab:last-child {
+    border-right: none;
+}
+
+.entry-meta-tab-feed-title {
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.story-preview {
+    margin: 0;
+    padding: 0.25rem 0.5rem 0.5rem;
+    color: var(--entry-content-text-color, var(--text-color));
+    list-style: none;
+}
+
+.story-preview > li {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.entry-content {
+    font-size: 1rem;
+    color: var(--entry-content-text-color, var(--text-color));
+    padding: 1rem;
+    overflow-wrap: anywhere;
+    overflow-x: auto;
+}
+
+.entry-content img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 0.25rem;
+    margin-top: 0.5rem;
+}
+
+details.entry h1 {
+    font-size: 1.5rem;
+    margin-top: 1rem;
+    margin-bottom: 0.5rem;
+}
+
+details summary {
+    cursor: pointer;
+}
+
+details summary > * {
+    display: inline;
+}

@@ -1,46 +1,33 @@
 {{define "defaultLight"}}    --background-color: #f3f4f6;
     --text-color: #374151;
-    --container-background: #ffffff;
     --header-title-color: #1f2937;
     --header-date-color: #414a59;
-    --group-title-color: #6b7280;
     --entry-background: #f9fafb;
+    --entry-visited-background: #d9dfe6;
+    --entry-visited-border: color-mix(in srgb, var(--entry-meta-text-color) 65%, var(--entry-visited-background));
     --entry-border-color: #e5e7eb;
-    --entry-focus-shadow: rgba(59, 130, 246, 0.5);
     --entry-focus-border: #3b82f6;
-    --entry-summary-color: #1e40af;
-    --entry-open-background: #e0f2fe;
-    --entry-open-border: #bfdbfe;
-    --entry-active-shadow: rgba(234, 88, 12, 0.7);
-    --entry-active-border: #ea580c;
+    --entry-active-border: #e0520b;
     --entry-active-background: #fff7ed;
     --entry-meta-text-color: #414a59;
-    --entry-meta-border-color: #e5e7eb;
     --entry-content-text-color: #414a59;
     --entry-link-color: #1e40af;
-    --entry-hover-background: #dbeafe;
-    --entry-link-focus-background: rgba(191, 219, 254, 0.15);{{end}}
+    --entry-visited-link-color: var(--entry-link-color);
+    --entry-interaction-background: #dbeafe;{{end}}
 
-{{define "defaultDark"}}        --background-color: #1f2937;
-        --text-color: #d1d5db;
-        --container-background: #111827;
-        --header-title-color: #f9fafb;
-        --header-date-color: #d8dee9;
-        --group-title-color: #9ca3af;
-        --entry-background: #374151;
-        --entry-border-color: #4b5563;
-        --entry-focus-shadow: rgba(96, 165, 250, 0.5);
-        --entry-focus-border: #60a5fa;
-        --entry-summary-color: #bfdbfe;
-        --entry-open-background: #374151;
-        --entry-open-border: #4b5563;
-        --entry-active-shadow: rgba(251, 146, 60, 0.7);
-        --entry-active-border: #fb923c;
-        --entry-active-background: #4a2c13;
-        --entry-meta-text-color: #d8dee9;
-        --entry-meta-border-color: #4b5563;
-        --entry-content-text-color: #e5e7eb;
-        --entry-link-color: #bfdbfe;
-        --entry-visited-link-color: #dbeafe;
-        --entry-hover-background: #2b405c;
-        --entry-link-focus-background: rgba(30, 58, 138, 0.2);{{end}}
+{{define "defaultDark"}}    --background-color: #1f2937;
+    --text-color: #d1d5db;
+    --header-title-color: #f9fafb;
+    --header-date-color: #d8dee9;
+    --entry-background: #374151;
+    --entry-visited-background: #232d3a;
+    --entry-visited-border: color-mix(in srgb, var(--entry-meta-text-color) 42%, var(--entry-visited-background));
+    --entry-border-color: #4b5563;
+    --entry-focus-border: #60a5fa;
+    --entry-active-border: #fb923c;
+    --entry-active-background: #4a2c13;
+    --entry-meta-text-color: #d8dee9;
+    --entry-content-text-color: #e5e7eb;
+    --entry-link-color: #bfdbfe;
+    --entry-visited-link-color: #dbeafe;
+    --entry-interaction-background: #2b405c;{{end}}

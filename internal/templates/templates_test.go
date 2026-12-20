@@ -42,7 +42,11 @@ func TestArchiveTemplateExecution(t *testing.T) {
 	if err := pages.Grouped.Execute(&buf, data); err != nil {
 		t.Fatalf("Failed to execute ArchiveTemplate: %v", err)
 	}
-	_, section, ok := strings.Cut(mainContent(t, buf.String()), `<details class="topic-section" open>`)
+	main := mainContent(t, buf.String())
+	if !strings.Contains(main, `class="entries" tabindex="0"`) {
+		t.Fatal("missing focusable shortcut region")
+	}
+	_, section, ok := strings.Cut(main, `<details class="topic-section" open>`)
 	if !ok {
 		t.Fatal("archive missing an open topic section")
 	}

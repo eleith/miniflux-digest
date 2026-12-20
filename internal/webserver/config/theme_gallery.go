@@ -10,7 +10,9 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"time"
 
+	"miniflux-digest/internal/models"
 	"miniflux-digest/internal/templates"
 	"miniflux-digest/internal/themes"
 )
@@ -18,7 +20,15 @@ import (
 //go:embed theme-gallery.gohtml
 var themeGallerySource string
 
-var themeGallery = template.Must(template.New("theme gallery").Parse(themeGallerySource))
+var themeGallery = template.Must(parseThemeGallery())
+
+func parseThemeGallery() (*template.Template, error) {
+	page, err := templates.ParseArticleCard(template.New("theme gallery"))
+	if err != nil {
+		return nil, err
+	}
+	return page.Parse(themeGallerySource)
+}
 
 func RegisterRoutes(mux *http.ServeMux) {
 	var html bytes.Buffer
@@ -39,8 +49,9 @@ func RegisterRoutes(mux *http.ServeMux) {
 }
 
 type galleryMode struct {
-	Name string
-	CSS  template.CSS
+	Name   string
+	Scheme string
+	CSS    template.CSS
 }
 
 type galleryTheme struct {
@@ -53,8 +64,30 @@ type galleryFamily struct {
 	Themes []galleryTheme
 }
 
-func themePair(id string, light, dark template.CSS) galleryTheme {
-	return galleryTheme{ID: id, Modes: [2]galleryMode{{"Light", light}, {"Dark", dark}}}
+type galleryArticle struct {
+	Caption string
+	Card    templates.ArticleCard
+}
+
+type galleryData struct {
+	Families []galleryFamily
+	Articles []galleryArticle
+}
+
+func galleryArticles() []galleryArticle {
+	entry := func(id int64, title string) *models.Entry {
+		return &models.Entry{
+			ID: id, Title: title, FeedTitle: "City Desk",
+			Date: time.Date(2026, time.December, 10, 0, 0, 0, 0, time.UTC),
+			URL:  "https://example.com/article", ReaderURL: "https://example.com/reader",
+			Content: `<p>The new reading room opens Saturday. <a href="https://example.com/events">See the program</a> for talks and workshops.</p>`,
+		}
+	}
+	return []galleryArticle{
+		{Caption: "Initially unvisited", Card: templates.ArticleCard{Entry: entry(1, "Library reopening")}},
+		{Caption: "Initially selected", Card: templates.ArticleCard{Entry: entry(2, "A new reading room"), Active: true}},
+		{Caption: "Initially visited", Card: templates.ArticleCard{Entry: entry(3, "Library opening hours"), Visited: true}},
+	}
 }
 
 func renderThemeGallery(w io.Writer) error {
@@ -65,18 +98,24 @@ func renderThemeGallery(w io.Writer) error {
 	slices.SortFunc(catalog, func(a, b themes.Theme) int { return strings.Compare(a.ID, b.ID) })
 	presets := append([]themes.Theme{{ID: themes.DefaultID}}, catalog...)
 
-	var families []galleryFamily
+	gallery := galleryData{Articles: galleryArticles()}
 	for _, theme := range presets {
-		light, dark, err := templates.PaletteCSS(theme)
+		light, dark, err := templates.ThemeDeclarations(theme)
 		if err != nil {
 			return err
 		}
 		familyID, _, _ := strings.Cut(theme.ID, "-")
-		if len(families) == 0 || families[len(families)-1].ID != familyID {
-			families = append(families, galleryFamily{ID: familyID})
+		if len(gallery.Families) == 0 || gallery.Families[len(gallery.Families)-1].ID != familyID {
+			gallery.Families = append(gallery.Families, galleryFamily{ID: familyID})
 		}
-		currentFamily := &families[len(families)-1]
-		currentFamily.Themes = append(currentFamily.Themes, themePair(theme.ID, light, dark))
+		family := &gallery.Families[len(gallery.Families)-1]
+		family.Themes = append(family.Themes, galleryTheme{
+			ID: theme.ID,
+			Modes: [2]galleryMode{
+				{Name: "Light", Scheme: "light", CSS: light},
+				{Name: "Dark", Scheme: "dark", CSS: dark},
+			},
+		})
 	}
-	return themeGallery.Execute(w, families)
+	return themeGallery.Execute(w, gallery)
 }

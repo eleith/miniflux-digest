@@ -32,48 +32,14 @@
 			</p>
 		</section>
 
-		<section class="entries">
+		<section class="entries" tabindex="0" aria-label="Articles">
     {{range .PrimaryGroup.SubGroups}}
     <details class="topic-section" open>
         <summary>
             <h2 class="topic-section-title">{{.Title}} <span class="topic-section-count">({{len .Entries}})</span></h2>
         </summary>
         {{range .Entries}}
-        <section class="entry" data-entry-id="{{.ID}}">
-            <details class="entry">
-                <summary class="entry">
-                    {{.Title}}
-                </summary>
-                <div class="entry-content">
-                    {{ htmlEscape .Content}}
-                </div>
-            </details>
-            <div class="entry-meta">
-                <div class="entry-meta-tab entry-meta-tab-feed">
-                    <div class="feed-icon feed-icon-{{.FeedID}}"></div>
-                    <div class="entry-meta-tab-feed-title">{{.FeedTitle}}</div>
-                </div>
-                <div class="entry-meta-tab" style="margin-left: auto;">
-                    {{.Date.Format "Jan 2"}}
-                </div>
-                <div class="entry-meta-tab">
-                    <a href="{{.URL}}" target="_blank" rel="noopener noreferrer" class="entry-link"
-                        data-link-external>permalink</a>
-                </div>
-                {{if .CommentsURL}}
-                <div class="entry-meta-tab">
-                    <a href="{{.CommentsURL}}" target="_blank" rel="noopener noreferrer" class="entry-link"
-                        data-link-comments>comments</a>
-                </div>
-                {{end}}
-                {{if .ReaderURL}}
-                <div class="entry-meta-tab">
-                    <a href="{{.ReaderURL}}" target="_blank" rel="noopener noreferrer"
-                        class="entry-link" data-link-internal>source</a>
-                </div>
-                {{end}}
-            </div>
-        </section>
+            {{template "article-card.gohtml" (articleCard .)}}
         {{end}}
     </details>
     {{end}}

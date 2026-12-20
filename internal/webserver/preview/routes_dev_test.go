@@ -48,7 +48,7 @@ func TestDevServerServesFixtureAlongsideNormalRoutes(t *testing.T) {
 				overviewPrefix = prefix
 			}
 			require.Equal(t, overviewPrefix, prefix, test.path)
-			require.NotContains(t, response.Body.String(), "color-scheme: light;", test.path)
+			require.Contains(t, response.Body.String(), "--background-color: #f3f4f6;", test.path)
 		}
 	}
 }

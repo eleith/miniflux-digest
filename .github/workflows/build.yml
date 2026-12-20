@@ -10,6 +10,7 @@ on:
     paths:
       - "**/*.go"
       - "**/*.gohtml"
+      - "internal/templates/static/**"
       - "go.mod"
       - "go.sum"
       - ".github/workflows/build.yml"

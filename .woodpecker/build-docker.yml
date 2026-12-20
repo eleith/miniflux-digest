@@ -9,6 +9,7 @@ when:
       include:
         - "**/*.go"
         - "**/*.gohtml"
+        - "internal/templates/static/**"
         - "go.mod"
         - "go.sum"
         - ".woodpecker/build-docker.yml"

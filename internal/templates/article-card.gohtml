@@ -1,0 +1,32 @@
+<section class="entry{{if .Visited}} visited{{end}}{{if .Active}} active{{end}}" data-entry-id="{{.ID}}">
+    <details class="entry">
+        <summary class="entry"{{if .Visited}} aria-description="Visited"{{end}}>
+            {{.Title}}
+        </summary>
+        <div class="entry-content">
+            {{htmlEscape .Content}}
+        </div>
+    </details>
+    <div class="entry-meta">
+        <div class="entry-meta-tab entry-meta-tab-feed">
+            <div class="feed-icon feed-icon-{{.FeedID}}"></div>
+            <div class="entry-meta-tab-feed-title">{{.FeedTitle}}</div>
+        </div>
+        <div class="entry-meta-tab" style="margin-left: auto;">
+            {{.Date.Format "Jan 2"}}
+        </div>
+        <div class="entry-meta-tab">
+            <a href="{{.URL}}" target="_blank" rel="noopener noreferrer" class="entry-link" data-link-external>permalink</a>
+        </div>
+        {{if .CommentsURL}}
+        <div class="entry-meta-tab">
+            <a href="{{.CommentsURL}}" target="_blank" rel="noopener noreferrer" class="entry-link" data-link-comments>comments</a>
+        </div>
+        {{end}}
+        {{if .ReaderURL}}
+        <div class="entry-meta-tab">
+            <a href="{{.ReaderURL}}" target="_blank" rel="noopener noreferrer" class="entry-link" data-link-internal>source</a>
+        </div>
+        {{end}}
+    </div>
+</section>

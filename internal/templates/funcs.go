@@ -6,6 +6,8 @@ import (
 	"io/fs"
 	"path/filepath"
 	"strings"
+
+	"miniflux-digest/internal/models"
 )
 
 //go:embed static
@@ -14,6 +16,9 @@ var staticFS embed.FS
 var TemplateFuncs = template.FuncMap{
 	"include":    include,
 	"htmlEscape": htmlEscape,
+	"articleCard": func(entry *models.Entry) ArticleCard {
+		return ArticleCard{Entry: entry}
+	},
 }
 
 func include(filename string) (any, error) {
