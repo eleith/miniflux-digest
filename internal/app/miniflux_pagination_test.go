@@ -67,7 +67,7 @@ func newUnreadEntriesClient(t *testing.T, pages []unreadPage) *app.MinifluxClien
 }
 
 func TestGetAllUnreadEntriesReturnsEveryPageInChronologicalOrder(t *testing.T) {
-	const total = 1001
+	const total = 1002
 	published := time.Date(2026, 12, 9, 12, 0, 0, 0, time.UTC)
 	unread := make(miniflux.Entries, total)
 	for i := range unread {
@@ -75,15 +75,16 @@ func TestGetAllUnreadEntriesReturnsEveryPageInChronologicalOrder(t *testing.T) {
 		unread[i] = &miniflux.Entry{ID: id, FeedID: 1 + id%2, Date: published}
 	}
 	unread[0].Date = published.Add(-time.Hour)
-	unread[1000].Feed = &miniflux.Feed{
+	unread[total-1].Feed = &miniflux.Feed{
 		Title:    "Second feed",
 		SiteURL:  "https://example.test/second",
 		Category: &miniflux.Category{ID: 8, Title: "Research"},
 	}
 	client := newUnreadEntriesClient(t, []unreadPage{
-		{entries: unread[:1000], reportedTotal: 1001},
-		{expectedBeforeID: "2", entries: unread[1000:], reportedTotal: 1},
-		{expectedBeforeID: "1", reportedTotal: 1},
+		{entries: unread[:1000], reportedTotal: total},
+		{expectedBeforeID: "3", entries: unread[1000:1001], reportedTotal: 2},
+		{expectedBeforeID: "2", entries: unread[1001:], reportedTotal: 1},
+		{expectedBeforeID: "1"},
 	})
 
 	entries, err := client.GetAllUnreadEntries()
@@ -99,18 +100,6 @@ func TestGetAllUnreadEntriesReturnsEveryPageInChronologicalOrder(t *testing.T) {
 	assert.Equal(t, "https://example.test/second", entries[1].SiteURL)
 	assert.Equal(t, int64(8), entries[1].GroupID)
 	assert.Equal(t, "Research", entries[1].GroupTitle)
-}
-
-func TestGetAllUnreadEntriesContinuesAfterShortPage(t *testing.T) {
-	client := newUnreadEntriesClient(t, []unreadPage{
-		{entries: miniflux.Entries{{ID: 3}, {ID: 2}}, reportedTotal: 3},
-		{expectedBeforeID: "2", entries: miniflux.Entries{{ID: 1}}, reportedTotal: 1},
-		{expectedBeforeID: "1"},
-	})
-	entries, err := client.GetAllUnreadEntries()
-	require.NoError(t, err)
-	require.Len(t, entries, 3)
-	assert.Equal(t, int64(1), entries[0].ID)
 }
 
 func TestGetAllUnreadEntriesStopsOnEmptyFirstPage(t *testing.T) {

@@ -16,26 +16,23 @@ EXCLUDED_PACKAGES="miniflux-digest/internal/testutil miniflux-digest/scripts"
 COVERAGE_PACKAGES_COMMA=$(./scripts/list-packages.sh $EXCLUDED_PACKAGES)
 COVERAGE_PACKAGES_SPACE=$(echo $COVERAGE_PACKAGES_COMMA | tr ',' ' ')
 
-# Run tests once to generate the coverage.out file
-go test -mod=vendor -coverprofile=coverage.out -coverpkg=$COVERAGE_PACKAGES_COMMA $COVERAGE_PACKAGES_SPACE > /dev/null 2>&1
+# The test run prints package coverage and keeps failure output visible.
+go test -mod=vendor -coverprofile=coverage.out -coverpkg="$COVERAGE_PACKAGES_COMMA" $COVERAGE_PACKAGES_SPACE
 
 # --- Reporting ---
-echo "Test Coverage Report"
-echo "--------------------"
-
+COVERAGE_DETAILS=$(go tool cover -func=coverage.out)
 if [ "$MODE" = "functions" ]; then
-  # Detailed, function-by-function view
-  go tool cover -func=coverage.out | grep -v -E "$(echo $EXCLUDED_PACKAGES | tr ' ' '|')"
-else
-  # Clean, package-by-package view
-  go test -mod=vendor -coverpkg=$COVERAGE_PACKAGES_COMMA $COVERAGE_PACKAGES_SPACE | sed 's/ in .*//'
+  printf '%s\n' "$COVERAGE_DETAILS"
 fi
 
 # --- Threshold Check ---
-COVERAGE=$(go tool cover -func=coverage.out | grep total | awk '{print $3}' | sed 's/%//')
+COVERAGE=$(printf '%s\n' "$COVERAGE_DETAILS" | awk '$1 == "total:" { sub(/%$/, "", $3); print $3 }')
+if [ -z "$COVERAGE" ]; then
+    echo "Error: Go did not report total coverage" >&2
+    exit 1
+fi
 
-echo "\n--------------------"
-echo "Total test coverage: $COVERAGE%"
+printf '\nTotal test coverage: %s%%\n' "$COVERAGE"
 
 if awk -v cov="$COVERAGE" -v min="$COVERAGE_THRESHOLD" 'BEGIN {exit (cov < min)}'; then
     echo "Success: Test coverage is at or above the ${COVERAGE_THRESHOLD}% threshold."

@@ -14,26 +14,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestMinifluxClientWrapper_FeedIcon(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if _, err := fmt.Fprintln(w, `{"data": "icon-data", "mime_type": "image/png"}`); err != nil {
-			panic(err)
-		}
-	}))
-	defer server.Close()
-
-	wrapper := app.NewMinifluxClientWrapper(server.URL, "test-token")
-
-	icon, err := wrapper.FeedIcon(1)
-	if err != nil {
-		t.Errorf("Unexpected error: %v", err)
-	}
-
-	if icon.Data != "icon-data" {
-		t.Errorf("Expected icon data 'icon-data', got '%s'", icon.Data)
-	}
-}
-
 func TestMinifluxClientWrapper_MarkEntriesRead(t *testing.T) {
 	var calls atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

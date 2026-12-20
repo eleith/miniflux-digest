@@ -12,6 +12,7 @@ when:
         - "internal/templates/static/**"
         - "internal/themes/catalog.json"
         - "config.schema.json"
+        - "Makefile"
         - "go.mod"
         - "go.sum"
         - ".woodpecker/build-docker.yml"

@@ -1,97 +1,44 @@
 package email
 
 import (
+	"os"
+	"testing"
+	"time"
+
 	"miniflux-digest/internal/config"
 	"miniflux-digest/internal/models"
 	"miniflux-digest/internal/templates"
-	"miniflux-digest/internal/testutil"
-	"os"
-	"strings"
-	"testing"
+
+	"github.com/stretchr/testify/require"
 )
 
-func TestSend(t *testing.T) {
-	smtpConfig := config.ConfigSmtp{
-		Host:     "localhost",
-		Port:     1025,
-		User:     "test-user",
-		Password: "test-password",
+func TestPrepareDigestLinksToArchiveAndHonorsAttachmentSetting(t *testing.T) {
+	service := EmailServiceImpl{EmailTemplate: templates.EmailTemplate}
+	digest := config.ConfigDigest{Host: "https://digest.example.test"}
+	data := &models.OverviewTemplateData{
+		DigestSlug:    "daily",
+		GeneratedDate: time.Date(2026, 1, 2, 0, 0, 0, 0, time.UTC),
+		Entries:       []*models.Entry{{ID: 1}},
+		TotalEntries:  1,
 	}
-	attachFiles := true
-	digestConfig := config.ConfigDigest{
-		Email: config.ConfigDigestEmail{
-			To:          "to@example.com",
-			From:        "from@example.com",
-			AttachFiles: &attachFiles,
-		},
-		Host: "https://example.com",
-	}
+	groupPage, err := os.CreateTemp(t.TempDir(), "group-*.html")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = groupPage.Close() })
+	groupPages := []*os.File{groupPage}
 
-	tmpFile, err := os.CreateTemp("", "test.html")
-	if err != nil {
-		t.Fatalf("Failed to create temp file: %v", err)
-	}
-	defer func() {
-		if err := os.Remove(tmpFile.Name()); err != nil {
-			t.Errorf("Failed to remove temp file: %v", err)
-		}
-	}()
-	if _, err := tmpFile.WriteString("<html><body><h1>Test</h1></body></html>"); err != nil {
-		t.Fatalf("Failed to write to temp file: %v", err)
-	}
-	if err := tmpFile.Close(); err != nil {
-		t.Fatalf("Failed to close temp file: %v", err)
-	}
+	const archiveURL = "https://digest.example.test/archive/daily/2026-01-02/index.html"
+	const attachmentHint = "HTML files are attached"
+	body, attachments, err := service.prepareDigest(digest, groupPages, data)
+	require.NoError(t, err)
+	require.Contains(t, body, archiveURL)
+	require.Contains(t, body, attachmentHint)
+	require.Equal(t, groupPages, attachments)
 
-	file, err := os.Open(tmpFile.Name())
-	if err != nil {
-		t.Fatalf("Failed to open temp file: %v", err)
-	}
-	defer func() {
-		if err := file.Close(); err != nil {
-			t.Errorf("Failed to close file: %v", err)
-		}
-	}()
-
-	data := models.OverviewTemplateData{
-		Entries:         testutil.NewMockEntries(),
-		FeedIcons:       testutil.NewMockFeedIcons(),
-		
-		EntryGroups: []*models.EntryGroup{
-			testutil.NewMockEntryGroup(),
-		},
-		PrimaryGroups: []*models.PrimaryGroupDigestData{},
-	}
-
-	// In a real scenario, you would use a mock SMTP server.
-	// For this test, we are just checking if the function executes without error.
-	// The go-mail library does not make it easy to mock the SMTP client.
-	emailService := &EmailServiceImpl{
-		EmailTemplate: templates.EmailTemplate,
-	}
-	err = emailService.Send(smtpConfig, digestConfig, file, []*os.File{}, &data)
-	if err != nil {
-		// We expect an error because we are not running a real SMTP server.
-		// The important part is that the function attempts to connect.
-		if !strings.Contains(err.Error(), "connection refused") {
-			t.Errorf("Expected connection refused error, got: %v", err)
-		}
-	}
-}
-
-func TestTextTemplateData(t *testing.T) {
-	htmlTemplateData := models.OverviewTemplateData{
-		Entries:   testutil.NewMockEntries(),
-		FeedIcons: testutil.NewMockFeedIcons(),
-	}
-	url := "https://example.com"
-
-	textData := templates.EmailTemplateData{
-		OverviewTemplateData: htmlTemplateData,
-		URL:                  url,
-	}
-
-	if textData.URL != url {
-		t.Errorf("Expected URL to be %s, got %s", url, textData.URL)
-	}
+	attachFiles := false
+	digest.Email.AttachFiles = &attachFiles
+	body, attachments, err = service.prepareDigest(digest, groupPages, data)
+	require.NoError(t, err)
+	require.Contains(t, body, archiveURL)
+	require.NotContains(t, body, attachmentHint)
+	require.Empty(t, attachments)
 }

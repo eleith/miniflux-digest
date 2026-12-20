@@ -72,8 +72,10 @@ func TestProcessDigestMarkEntriesRead(t *testing.T) {
 				},
 			}
 			archive := &mockArchiveService{
-				makeArchiveHTMLFunc: func(*models.OverviewTemplateData, bool) (*os.File, []*os.File, error) {
+				makeArchiveHTMLFunc: func(data *models.OverviewTemplateData, _ bool) (*os.File, []*os.File, error) {
 					events = append(events, "archive")
+					require.Len(t, data.Entries, 2)
+					assert.Equal(t, []int64{1, 2}, []int64{data.Entries[0].ID, data.Entries[1].ID})
 					if test.archiveErr != nil {
 						return nil, nil, test.archiveErr
 					}

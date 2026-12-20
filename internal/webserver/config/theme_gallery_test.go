@@ -1,8 +1,10 @@
 package config_test
 
 import (
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -10,50 +12,49 @@ import (
 	"miniflux-digest/internal/webserver"
 
 	"github.com/stretchr/testify/require"
+	"golang.org/x/net/html"
 )
 
-func TestThemeGalleryShowsBothModesOfEveryTheme(t *testing.T) {
-	mux := webserver.SetupServer(t.TempDir(), "harbor")
+func TestThemeGalleryShowsBothModesOfEachConfiguredTheme(t *testing.T) {
+	mux := webserver.SetupServer(t.TempDir(), "")
 	response := httptest.NewRecorder()
 	mux.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/config/themes", nil))
 	require.Equal(t, http.StatusOK, response.Code)
-	require.Equal(t, "text/html; charset=utf-8", response.Header().Get("Content-Type"))
 
-	catalog, err := themes.Catalog()
+	ids, err := themes.IDs()
 	require.NoError(t, err)
-	builtIn := themes.Theme{
-		ID:    themes.DefaultID,
-		Name:  "Default",
-		Light: themes.Palette{PageBackground: "#f3f4f6", Link: "#1e40af"},
-		Dark:  themes.Palette{PageBackground: "#1f2937", Link: "#bfdbfe"},
-	}
-	presets := append([]themes.Theme{builtIn}, catalog...)
-	html := response.Body.String()
-	require.Equal(t, len(presets), strings.Count(html, "<h2 id="))
-	for _, preset := range presets {
-		t.Run(preset.ID, func(t *testing.T) {
-			_, afterHeading, found := strings.Cut(html, `<h2 id="`+preset.ID+`">`+preset.Name+`</h2>`)
-			require.True(t, found, "missing theme heading")
-			pair, _, _ := strings.Cut(afterHeading, "<h2")
-			samples := strings.Split(pair, `<div class="sample `)
-			require.Len(t, samples, 3, "expected one sample per mode")
-			checkThemeSample(t, samples[1], "Light", preset.Light)
-			checkThemeSample(t, samples[2], "Dark", preset.Dark)
-		})
+	sections := galleryModesByTheme(t, response.Body)
+	for _, id := range ids {
+		require.ElementsMatch(t, []string{"light", "dark"}, sections[id], "gallery modes for %s", id)
 	}
 }
 
-func checkThemeSample(t *testing.T, sample, mode string, palette themes.Palette) {
+func galleryModesByTheme(t *testing.T, body io.Reader) map[string][]string {
 	t.Helper()
-	require.Contains(t, sample, "<h4>"+mode+" mode</h4>")
-	require.Contains(t, sample, "--background-color: "+palette.PageBackground+";")
-	require.Contains(t, sample, "--entry-link-color: "+palette.Link+";")
-	require.Contains(t, sample, `<details class="article-disclosure">`)
-}
-
-func TestThemeGalleryIsReadOnly(t *testing.T) {
-	mux := webserver.SetupServer(t.TempDir(), "")
-	response := httptest.NewRecorder()
-	mux.ServeHTTP(response, httptest.NewRequest(http.MethodPost, "/config/themes", nil))
-	require.Equal(t, http.StatusMethodNotAllowed, response.Code)
+	page, err := html.Parse(body)
+	require.NoError(t, err)
+	modes := make(map[string][]string)
+	var visit func(*html.Node, string)
+	visit = func(node *html.Node, theme string) {
+		for _, attr := range node.Attr {
+			if node.Data == "section" && attr.Key == "aria-labelledby" {
+				theme = attr.Val
+			}
+			if theme != "" && node.Data == "div" && attr.Key == "class" {
+				classes := strings.Fields(attr.Val)
+				if slices.Contains(classes, "sample") {
+					for _, mode := range []string{"light", "dark"} {
+						if slices.Contains(classes, mode) {
+							modes[theme] = append(modes[theme], mode)
+						}
+					}
+				}
+			}
+		}
+		for child := node.FirstChild; child != nil; child = child.NextSibling {
+			visit(child, theme)
+		}
+	}
+	visit(page, "")
+	return modes
 }

@@ -14,7 +14,7 @@ import (
 	"github.com/wneessen/go-mail"
 )
 
-type EmailServiceImpl struct{
+type EmailServiceImpl struct {
 	EmailTemplate *template.Template
 }
 
@@ -30,7 +30,6 @@ func (s *EmailServiceImpl) Send(smtpConfig config.ConfigSmtp, digestConfig confi
 		clientOpts = append(clientOpts, mail.WithSSL())
 	}
 	client, err := mail.NewClient(smtpConfig.Host, clientOpts...)
-
 	if err != nil {
 		return err
 	}
@@ -38,48 +37,45 @@ func (s *EmailServiceImpl) Send(smtpConfig config.ConfigSmtp, digestConfig confi
 	if err := message.From(digestConfig.Email.From); err != nil {
 		return err
 	}
-
 	if err := message.To(digestConfig.Email.To); err != nil {
 		return err
 	}
 
-	subject := fmt.Sprintf("%s - %s", digestConfig.Title, data.GeneratedDate.Format("January 2, 2006"))
-	
+	message.Subject(fmt.Sprintf("%s - %s", digestConfig.Title, data.GeneratedDate.Format("January 2, 2006")))
+	body, attachments, err := s.prepareDigest(digestConfig, groupedEntryFiles, data)
+	if err != nil {
+		return err
+	}
+	message.SetBodyString(mail.TypeTextPlain, body)
+	for _, file := range attachments {
+		message.AttachFile(file.Name(), mail.WithFileContentType("text/html"))
+	}
+
+	log.Printf("SMTP: connecting to %s:%d (ssl=%v)...", smtpConfig.Host, smtpConfig.Port, smtpConfig.SSL)
+	if err := client.DialAndSend(message); err != nil {
+		return err
+	}
+	log.Printf("SMTP: email sent successfully to %s", digestConfig.Email.To)
+	return nil
+}
+
+func (s *EmailServiceImpl) prepareDigest(digestConfig config.ConfigDigest, groupedEntryFiles []*os.File, data *models.OverviewTemplateData) (string, []*os.File, error) {
 	var overviewURL string
 	if len(data.Entries) > 0 {
 		overviewURL = fmt.Sprintf("%s/archive/%s/%s/index.html", digestConfig.Host, data.DigestSlug, data.GeneratedDate.Format("2006-01-02"))
 	}
-
-	message.Subject(subject)
-
-	attachmentsEnabled := true
-	if digestConfig.Email.AttachFiles != nil {
-		attachmentsEnabled = *digestConfig.Email.AttachFiles
-	}
-
+	attachmentsEnabled := digestConfig.Email.AttachFiles == nil || *digestConfig.Email.AttachFiles
 	emailData := templates.EmailTemplateData{
 		OverviewTemplateData: *data,
 		URL:                  overviewURL,
 		AttachmentHint:       attachmentsEnabled,
 	}
-
 	var body bytes.Buffer
 	if err := s.EmailTemplate.Execute(&body, emailData); err != nil {
-		return err
+		return "", nil, err
 	}
-	message.SetBodyString(mail.TypeTextPlain, body.String())
-
-	if attachmentsEnabled {
-		for _, f := range groupedEntryFiles {
-			message.AttachFile(f.Name(), mail.WithFileContentType("text/html"))
-		}
+	if !attachmentsEnabled {
+		groupedEntryFiles = nil
 	}
-
-	log.Printf("SMTP: connecting to %s:%d (ssl=%v)...", smtpConfig.Host, smtpConfig.Port, smtpConfig.SSL)
-	err = client.DialAndSend(message)
-	if err != nil {
-		return err
-	}
-	log.Printf("SMTP: email sent successfully to %s", digestConfig.Email.To)
-	return nil
+	return body.String(), groupedEntryFiles, nil
 }
