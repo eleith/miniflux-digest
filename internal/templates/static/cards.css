@@ -44,7 +44,7 @@ section.entry.active:where(.visited) {
 }
 
 @media (hover: hover) and (pointer: fine) {
-    section.entry:has(a[href]:hover, > details.entry > summary.entry:hover):not(:has(:focus-visible)) {
+    section.entry:has(a[href]:hover, > .article-disclosure > .article-title:hover):not(:has(:focus-visible)) {
         --card-fill: var(--card-interaction-fill);
         --card-border: transparent;
         --card-outline: var(--card-highlight-outline);
@@ -68,12 +68,12 @@ section.entry:has(:focus-visible) {
     --card-outline: none;
 }
 
-section.entry :is(a[href], summary.entry):focus-visible {
+section.entry :is(a[href], summary.article-title):focus-visible {
     outline: 2px solid var(--system-focus-color, var(--card-keyboard-color));
     outline-offset: 2px;
 }
 
-section.entry summary.entry:focus-visible {
+section.entry summary.article-title:focus-visible {
     outline-offset: -3px;
 }
 
@@ -92,7 +92,7 @@ section.entry summary.entry:focus-visible {
     }
 }
 
-summary.entry,
+summary.article-title,
 .entry-card-title {
     font-size: 1.125rem;
     font-weight: 450;
@@ -104,13 +104,13 @@ summary.entry,
     -webkit-box-orient: vertical;
 }
 
-summary.entry,
+summary.article-title,
 .entry-card-header {
     border: 1px solid transparent;
     border-radius: 0.45rem 0.45rem 0 0;
 }
 
-summary.entry {
+summary.article-title {
     color: var(--entry-link-color);
     list-style: none;
     position: relative;
@@ -151,7 +151,7 @@ summary.entry {
     color: var(--entry-meta-text-color);
 }
 
-details.entry[open] > summary.entry {
+.article-disclosure[open] > .article-title {
     white-space: normal;
     overflow: visible;
     text-overflow: initial;
@@ -241,7 +241,7 @@ section.entry:not(.active) .feed-icon {
     margin-top: 0.5rem;
 }
 
-details.entry h1 {
+.article-disclosure h1 {
     font-size: 1.5rem;
     margin-top: 1rem;
     margin-bottom: 0.5rem;

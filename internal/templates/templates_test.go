@@ -53,7 +53,7 @@ func TestArchiveTemplateExecution(t *testing.T) {
 	for _, want := range []string{
 		`<h2 class="topic-section-title">Test SubGroup Title <span class="topic-section-count">(2)</span></h2>`,
 		`<section class="entry" data-entry-id="1">`,
-		`<details class="entry">`,
+		`<details class="article-disclosure">`,
 		`First article`,
 	} {
 		if !strings.Contains(section, want) {
@@ -65,17 +65,17 @@ func TestArchiveTemplateExecution(t *testing.T) {
 		t.Fatal("archive missing second article")
 	}
 	for _, want := range []string{
-		`<a href="https://publisher\.test/first"[^>]*\sdata-link-external>permalink</a>`,
-		`<a href="https://reader\.test/rss/feed/4/entry/1"[^>]*\sdata-link-internal>source</a>`,
+		`<a href="https://publisher\.test/first"[^>]*\sdata-link-permalink>permalink</a>`,
+		`<a href="https://reader\.test/rss/feed/4/entry/1"[^>]*\sdata-link-source>source</a>`,
 	} {
 		if !regexp.MustCompile(want).MatchString(first) {
 			t.Errorf("first article missing anchor matching %q", want)
 		}
 	}
-	if !regexp.MustCompile(`<a href="https://publisher\.test/second"[^>]*\sdata-link-external>permalink</a>`).MatchString(second) {
+	if !regexp.MustCompile(`<a href="https://publisher\.test/second"[^>]*\sdata-link-permalink>permalink</a>`).MatchString(second) {
 		t.Error("article without a reader URL should have a permalink")
 	}
-	if regexp.MustCompile(`<a\s[^>]*\sdata-link-internal[\s=>]`).MatchString(second) {
+	if regexp.MustCompile(`<a\s[^>]*\sdata-link-source[\s=>]`).MatchString(second) {
 		t.Error("article without a reader URL must not have a source link")
 	}
 	if !strings.Contains(buf.String(), `content="https://digest.test/digests/test-primary-group-title.html"`) {

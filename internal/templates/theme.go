@@ -15,11 +15,11 @@ func digestStylesheet(id string) (template.CSS, error) {
 	if err != nil {
 		return "", err
 	}
-	custom, err := themeStylesheet(id)
+	themeCSS, err := themeStylesheet(id)
 	if err != nil {
 		return "", err
 	}
-	return base + custom, nil
+	return base + themeCSS, nil
 }
 
 func themeStylesheet(id string) (template.CSS, error) {

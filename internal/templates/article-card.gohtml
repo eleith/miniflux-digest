@@ -1,10 +1,10 @@
 <section class="entry{{if .Visited}} visited{{end}}{{if .Active}} active{{end}}" data-entry-id="{{.ID}}">
-    <details class="entry">
-        <summary class="entry"{{if .Visited}} aria-description="Visited"{{end}}>
+    <details class="article-disclosure">
+        <summary class="article-title"{{if .Visited}} aria-description="Visited"{{end}}>
             {{.Title}}
         </summary>
         <div class="entry-content">
-            {{htmlEscape .Content}}
+            {{trustedHTML .Content}}
         </div>
     </details>
     <div class="entry-meta">
@@ -16,7 +16,7 @@
             {{.Date.Format "Jan 2"}}
         </div>
         <div class="entry-meta-tab">
-            <a href="{{.URL}}" target="_blank" rel="noopener noreferrer" class="entry-link" data-link-external>permalink</a>
+            <a href="{{.URL}}" target="_blank" rel="noopener noreferrer" class="entry-link" data-link-permalink>permalink</a>
         </div>
         {{if .CommentsURL}}
         <div class="entry-meta-tab">
@@ -25,7 +25,7 @@
         {{end}}
         {{if .ReaderURL}}
         <div class="entry-meta-tab">
-            <a href="{{.ReaderURL}}" target="_blank" rel="noopener noreferrer" class="entry-link" data-link-internal>source</a>
+            <a href="{{.ReaderURL}}" target="_blank" rel="noopener noreferrer" class="entry-link" data-link-source>source</a>
         </div>
         {{end}}
     </div>

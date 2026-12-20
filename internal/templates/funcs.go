@@ -14,8 +14,8 @@ import (
 var staticFS embed.FS
 
 var TemplateFuncs = template.FuncMap{
-	"include":    include,
-	"htmlEscape": htmlEscape,
+	"include":     include,
+	"trustedHTML": trustedHTML,
 	"articleCard": func(entry *models.Entry) ArticleCard {
 		return ArticleCard{Entry: entry}
 	},
@@ -37,6 +37,6 @@ func include(filename string) (any, error) {
 	}
 }
 
-func htmlEscape(s string) template.HTML {
+func trustedHTML(s string) template.HTML {
 	return template.HTML(s)
 }

@@ -48,7 +48,7 @@ func checkThemeSample(t *testing.T, sample, mode string, palette themes.Palette)
 	require.Contains(t, sample, "<h4>"+mode+" mode</h4>")
 	require.Contains(t, sample, "--background-color: "+palette.PageBackground+";")
 	require.Contains(t, sample, "--entry-link-color: "+palette.Link+";")
-	require.Contains(t, sample, `<details class="entry">`)
+	require.Contains(t, sample, `<details class="article-disclosure">`)
 }
 
 func TestThemeGalleryIsReadOnly(t *testing.T) {

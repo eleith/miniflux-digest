@@ -1,5 +1,5 @@
 const articleCardSelector = 'section.entry[data-entry-id]';
-const articleTitleSelector = 'summary.entry';
+const articleTitleSelector = 'summary.article-title';
 
 function observeArticleVisits(container, markVisited) {
     function markContainingCard(target) {
@@ -8,7 +8,7 @@ function observeArticleVisits(container, markVisited) {
     }
 
     container.addEventListener('toggle', event => {
-        if (event.target.matches('details.entry[open]')) markContainingCard(event.target);
+        if (event.target.matches('details.article-disclosure[open]')) markContainingCard(event.target);
     }, true);
 
     function handleLink(event) {

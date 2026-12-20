@@ -3,7 +3,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const reader = document.querySelector('.entries');
     const entries = Array.from(reader.querySelectorAll(articleCardSelector));
     let activeEntry = null;
-    let lastActiveIndex = -1;
+    let readingPositionIndex = -1;
     let lastScrollY = window.scrollY;
 
     visitHistory('topics').add(window.location.pathname);
@@ -27,18 +27,23 @@ document.addEventListener('DOMContentLoaded', () => {
         return entries.filter(isEntryInReadingOrder);
     }
 
-    function setActiveEntry(entry, {moveFocus = false} = {}) {
+    function clearActiveEntry() {
         activeEntry?.classList.remove('active');
-        activeEntry = entry;
+        activeEntry = null;
+    }
+
+    function setActiveEntry(entry, {moveFocus = false} = {}) {
+        clearActiveEntry();
         if (!entry) return;
 
-        lastActiveIndex = entries.indexOf(entry);
+        activeEntry = entry;
+        readingPositionIndex = entries.indexOf(entry);
         entry.classList.add('active');
         if (moveFocus) entry.querySelector(articleTitleSelector)?.focus();
     }
 
     function navigate(direction, focusedEntry) {
-        const currentIndex = focusedEntry ? entries.indexOf(focusedEntry) : lastActiveIndex;
+        const currentIndex = focusedEntry ? entries.indexOf(focusedEntry) : readingPositionIndex;
         if (direction === 'first' || direction === 'last' || currentIndex < 0) {
             const readableEntries = getReadableEntries();
             const index = direction === 'last' ? readableEntries.length - 1 : 0;
@@ -65,7 +70,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (rect.bottom > 0 && rect.top < window.innerHeight) return;
         }
 
-        for (let i = lastActiveIndex + 1; i < entries.length; i++) {
+        for (let i = readingPositionIndex + 1; i < entries.length; i++) {
             const entry = entries[i];
             if (!isEntryInReadingOrder(entry)) continue;
 
@@ -82,7 +87,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('details.topic-section').forEach(section => {
         section.addEventListener('toggle', () => {
             if (!section.open && activeEntry && section.contains(activeEntry)) {
-                setActiveEntry(null);
+                clearActiveEntry();
             }
         });
     });
@@ -125,7 +130,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (event.repeat) return;
                 const entry = focusedEntry ?? activeEntry;
                 if (!entry || !isEntryInReadingOrder(entry)) return;
-                const attribute = event.key === 'V' ? 'data-link-internal' : 'data-link-external';
+                const attribute = event.key === 'V' ? 'data-link-source' : 'data-link-permalink';
                 const link = entry.querySelector(`a[${attribute}]`);
                 if (!link) return;
                 event.preventDefault();
