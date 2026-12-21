@@ -1,18 +1,37 @@
 # Screenshots
 
-One sample digest, not my unread queue. All screenshots use the default theme in dark mode.
+One sample digest, not my unread queue. Each view shows the default theme in
+light and dark mode.
 
 ## Overview
 
-![Digest overview with story previews and entry counts for Arts and Entertainment, Business and Economy, and the visited City Life topic](images/overview.png)
+### Light overview
+
+![Light digest overview with story previews and entry counts for Arts and Entertainment, Business and Economy, and the visited City Life topic](images/overview-light.png)
+
+### Dark overview
+
+![Dark digest overview with story previews and entry counts for Arts and Entertainment, Business and Economy, and the visited City Life topic](images/overview.png)
 
 ## Topic page
 
-![City Life topic page with three articles grouped under Library reopening, plus other stories](images/topic.png)
+### Light topic page
+
+![Light City Life topic page with three articles grouped under Library reopening, plus other stories](images/topic-light.png)
+
+### Dark topic page
+
+![Dark City Life topic page with three articles grouped under Library reopening, plus other stories](images/topic.png)
 
 ## Inside a story
 
-![City Life with the first library reopening article expanded, including links to the publisher and Miniflux](images/open-story.png)
+### Light expanded article
+
+![Light City Life topic page with the first library reopening article expanded, including links to the publisher and Miniflux](images/open-story-light.png)
+
+### Dark expanded article
+
+![Dark City Life topic page with the first library reopening article expanded, including links to the publisher and Miniflux](images/open-story.png)
 
 ## Email
 
